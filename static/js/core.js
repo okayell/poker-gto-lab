@@ -22,6 +22,8 @@
     '3bet': { label: '3-Bet', short: '3B', en: '3-Bet', color: 'var(--act-3bet)', aggressive: true },
     '4bet': { label: '4-Bet', short: '4B', en: '4-Bet', color: 'var(--act-4bet)', aggressive: true },
     '5bet': { label: '5-Bet 全下', short: 'AI', en: '5-Bet All-in', color: 'var(--act-5bet)', aggressive: true },
+    push: { label: '全下 Push', short: 'AI', en: 'All-in Push', color: 'var(--act-push)', aggressive: true },
+    reshove: { label: '3B 全下', short: 'RS', en: '3-Bet All-in', color: 'var(--act-reshove)', aggressive: true },
     call: { label: '跟注', short: 'C', en: 'Call', color: 'var(--act-call)', aggressive: false },
     fold: { label: '棄牌', short: 'F', en: 'Fold', color: 'var(--act-fold)', aggressive: false },
   };
@@ -292,6 +294,7 @@
       paint: { best: {} },// scenario → best accuracy
       settings: {
         theme: '', dailyGoal: 30,
+        gameMode: 'cash',   // 'cash' | 'mtt'（全站聯動記憶：範圍表 / 練習 / 實戰桌）
         preflopTypes: ['rfi', 'vsrfi', 'vs3bet', 'vs4bet'],
         preflopHeroes: POSITIONS.slice(),
         sampling: 'focus',
@@ -414,6 +417,34 @@
     emit('progress-replaced', progress);
   }
 
+  function getGameMode() {
+    const m = progress && progress.settings && progress.settings.gameMode;
+    return m === 'mtt' ? 'mtt' : 'cash';
+  }
+
+  function setGameMode(mode) {
+    const next = mode === 'mtt' ? 'mtt' : 'cash';
+    if (!progress.settings) progress.settings = {};
+    if (progress.settings.gameMode === next) return next;
+    progress.settings.gameMode = next;
+    saveProgress();
+    emit('gameMode', next);
+    return next;
+  }
+
+  /** 共用賽制切換膠囊：現金桌 100bb vs 錦標賽 MTT（含 Ante） */
+  function modeSwitchHtml(curMode, opts) {
+    const m = curMode || getGameMode();
+    opts = opts || {};
+    const cashLbl = opts.cashLabel || '💵 現金桌 100bb';
+    const mttLbl = opts.mttLabel || '🏆 錦標賽 MTT';
+    const cls = 'mode-switch-seg' + (opts.compact ? ' compact' : '');
+    return '<div class="' + cls + '" role="tablist" aria-label="賽制模式切換">' +
+      '<button type="button" role="tab" aria-selected="' + (m === 'cash') + '" class="ms-btn ' + (m === 'cash' ? 'on' : '') + '" data-gmode="cash">' + cashLbl + '</button>' +
+      '<button type="button" role="tab" aria-selected="' + (m === 'mtt') + '" class="ms-btn mtt ' + (m === 'mtt' ? 'on' : '') + '" data-gmode="mtt">' + mttLbl + '</button>' +
+    '</div>';
+  }
+
   // ---------------------------------------------------------------------------
   // 匯出
   // ---------------------------------------------------------------------------
@@ -424,6 +455,7 @@
     cardToInt, parseCards, randomCombo, handCombos, cardsHtml, cardBackHtml, hydrateCards,
     randInt, pick, shuffle, weightedPick, esc, fmtNum, todayKey, stripTags,
     on, emit, toast,
+    getGameMode, setGameMode, modeSwitchHtml,
     saveProgress, syncFromServer, isLocalServer, recordAnswer, bump, studyDays, resetProgress,
   });
   // Object.assign 只會複製 getter 當下的值；用 defineProperty 讓 GTO.progress 永遠指向最新進度

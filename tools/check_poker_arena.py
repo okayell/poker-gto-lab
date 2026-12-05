@@ -581,6 +581,123 @@ def step_language_and_leak_check():
         raise RuntimeError("詞彙或隱私檢查未通過:\n" + "\n".join(issues))
     print(f"已檢查 {total_checked} 個核心程式檔，繁體中文（台灣）與敏感詞檢查 100% 通過！")
 
+def step_mtt_and_icm():
+    node_script = """
+const fs = require('fs');
+const vm = require('vm');
+const path = require('path');
+
+const toolRoot = process.argv[1];
+const ctx = {
+  window: {},
+  document: { addEventListener: () => {} },
+  localStorage: { getItem: () => null, setItem: () => {} },
+  location: { protocol: 'http:', hostname: 'localhost' },
+  console: console,
+  setTimeout: setTimeout,
+  clearTimeout: clearTimeout,
+  Math: Math,
+  Float64Array: Float64Array,
+  Map: Map,
+  Set: Set,
+};
+ctx.window = ctx;
+
+function loadFile(rel) {
+  const p = path.join(toolRoot, rel);
+  vm.runInNewContext(fs.readFileSync(p, 'utf-8'), ctx);
+}
+
+loadFile('static/js/core.js');
+loadFile('static/js/evaluator.js');
+loadFile('static/js/ranges.js');
+loadFile('static/js/icm_engine.js');
+loadFile('static/js/mtt_ranges.js');
+loadFile('static/js/widgets.js');
+loadFile('static/js/table_engine.js');
+loadFile('static/js/ai_personas.js');
+loadFile('static/js/coach_engine.js');
+
+// 1. 檢查 34 組 MTT 範圍表與 40 組現金桌範圍表完整性
+const cashList = ctx.GTO.getScenarioList('cash');
+const mttList = ctx.GTO.getScenarioList('mtt');
+if (cashList.length !== 40) throw new Error('現金桌範圍數應為 40，實得 ' + cashList.length);
+if (mttList.length < 30) throw new Error('MTT 範圍數不足，實得 ' + mttList.length);
+for (const sc of mttList) {
+  if (Object.keys(sc.cells || {}).length !== 169) throw new Error(sc.id + ' 格數不是 169');
+  if (sc.stats.continueCombos <= 0) throw new Error(sc.id + ' 沒有任何繼續手牌');
+}
+
+// 2. 驗證 Malmuth–Harville ICM 精確數學值（對應課程 6000/3000/1000 @ 500/300/200）
+const icm = ctx.GTO.ICM.calculate([6000, 3000, 1000], [500, 300, 200]);
+const sumEq = icm.players.reduce((a, b) => a + b.equity, 0);
+if (Math.abs(sumEq - 1000) > 0.01) throw new Error('ICM 總和不守恆：' + sumEq);
+if (Math.abs(icm.players[0].equity - 412.38) > 0.2) throw new Error('ICM 範例 P1 應約 412.38，實得 ' + icm.players[0].equity);
+
+const bf = ctx.GTO.ICM.bubbleFactor([20, 45, 8], [650, 350], 0, 1, { deadPot: 2.5, heroPosted: 1, villainPosted: 0.5 });
+if (!(bf.bf > 1.35)) throw new Error('3人泡沫中碼面對大碼 BF 應 > 1.35，實得 ' + bf.bf);
+if (!(bf.reqEquity > bf.chipReqEquity + 0.04)) throw new Error('泡沫風險溢價過低：' + bf.riskPremium);
+
+// 3. 完整模擬 MTT 錦標賽（標準 25bb、加速 15bb、3人泡沫期）：驗證 BB Ante、升盲、禁補碼與 100% 籌碼守恆
+const ap = ctx.GTO.AIPersonas;
+const te = ctx.GTO.TableEngine;
+let totalMttHands = 0;
+let levelUps = 0;
+for (const stage of ['standard', 'turbo', 'bubble']) {
+  const table = te.createTable({ mode: 'mtt', mttStage: stage });
+  ap.populateTableRoster(table, 'mixed', 'realistic');
+  if (table.rebuyHero() !== 0) throw new Error('MTT 模式應禁止補碼');
+  if (stage === 'bubble' && !table.getMttStatus().isBubble) throw new Error('bubble 階段開局應為泡沫期');
+
+  for (let h = 0; h < 25; h++) {
+    const rec = table.startHand();
+    if (!rec) break;
+    totalMttHands++;
+    if (table.getMttStatus().levelJustIncreased) levelUps++;
+    if (!table.assertChipConservation()) throw new Error('MTT 開局籌碼不守恆 stage=' + stage + ' hand=' + h);
+
+    let turns = 0;
+    while (table.street !== 'showdown' && table.street !== 'ended' && turns < 90) {
+      turns++;
+      const s = table.actionSeat;
+      if (s == null || s < 0) break;
+      const decision = ap.decideAiAction(table, s);
+      table.applyAction(s, decision.action, decision.amount);
+      if (!table.assertChipConservation()) throw new Error('MTT 行動後籌碼不守恆 stage=' + stage + ' hand=' + h);
+    }
+    if (!table.assertChipConservation()) throw new Error('MTT 結算後籌碼不守恆 stage=' + stage + ' hand=' + h);
+  }
+}
+
+// 4. 驗證 CoachEngine 對 MTT 短碼決策使用 MTT 範圍表
+const mttCoach = ctx.GTO.CoachEngine.analyzeDecision({
+  gameMode: 'mtt',
+  mttMeta: { level: 3, aliveCount: 3, isBubble: true },
+  street: 'preflop',
+  pot: 2.5,
+  toCall: 1.0,
+  currentBet: 1.0,
+  heroStack: 10,
+  effectiveStack: 10,
+  heroCards: ['As', 'Kd'],
+  heroPosition: 'BTN',
+  heroAction: 'allin',
+  heroAmount: 10,
+  preflopRaiseCount: 0,
+}, null);
+if (!mttCoach.matchedScenarioId || !mttCoach.matchedScenarioId.startsWith('mtt_')) {
+  throw new Error('CoachEngine MTT 模式未對應 MTT 範圍表：' + mttCoach.matchedScenarioId);
+}
+
+console.log(`MTT & ICM 測試全數通過！共驗證 ${mttList.length} 組 MTT 範圍、Malmuth-Harville ICM ($412.4 / BF=${bf.bf.toFixed(2)})、${totalMttHands} 手含 BB Ante 錦標賽模擬（升盲 ${levelUps} 次，100% 籌碼守恆）與 MTT 雙軌教練對齊！`);
+"""
+    cmd = ['node', '-e', node_script, TOOL_ROOT]
+    res = subprocess.run(cmd, cwd=TOOL_ROOT, capture_output=True, text=True)
+    if res.returncode != 0:
+        raise RuntimeError(f"MTT & ICM 測試失敗:\n{res.stdout}\n{res.stderr}")
+    print(res.stdout.strip())
+
+
 def main():
     print("=" * 60)
     print(" 德州撲克學院 — 6 人實戰桌與雙軌覆盤室自動化測試 (check_poker_arena.py)")
@@ -592,6 +709,7 @@ def main():
         ("邊池 (Side Pots) 與失誤重打快照 (Retry Spot) 測試", step_side_pots_and_snapshot),
         ("雙軌教練引擎 (CoachEngine) 邏輯與 54 堂課推薦對齊測試", step_coach_engine_tests),
         ("關鍵邏輯迴歸驗證 (Worker勝率/跟注站價值注/VPIP<=100%/短碼All-in/40組範圍)", step_regression_rules),
+        ("錦標賽 MTT（含 BB Ante / 升盲 / 淘汰 / 34 組範圍）與 ICM 精確演算法測試", step_mtt_and_icm),
         ("繁體中文（台灣）用語與敏感字串洩漏檢查", step_language_and_leak_check),
     ]
 
@@ -604,7 +722,7 @@ def main():
 
     print("\n" + "=" * 60)
     if all_passed:
-        print("🎉 全部 5 項測試皆驗證通過！")
+        print(f"🎉 全部 {len(steps)} 項測試皆驗證通過！")
         print("=" * 60)
         sys.exit(0)
     else:

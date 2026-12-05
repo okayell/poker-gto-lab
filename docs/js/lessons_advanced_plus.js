@@ -653,8 +653,12 @@ GTO.THEORY.push({
 <div class="hh-row result"><span class="hh-street">重點</span>推擠的「正確」是和棄牌比較出來的；而在泡沫期，BF 會讓大盲的 45% 門檻再往上加好幾個百分點，Q9o 也可能變成棄牌。</div>
 </div>
 
-<h3>7. 下一步</h3>
-<p>先複習 <a href="#/learn/mtt-basics">錦標賽（MTT）入門</a> 的階段概念；想自己算 ICM 與推擠範圍，看 <a href="#/learn/solver-basics">Solver 入門</a> 中的 HRC / ICMizer 介紹，也可以用 <a href="#/tools">工具頁</a> 的計算機驗算勝率與底池賠率；必要勝率的基本功在 <a href="#/learn/poker-math">撲克數學</a>。最後到 <a href="#/quiz/theory?topic=icm-pushfold">本課測驗</a> 檢查理解。</p>
+<h3>7. 動手實作：互動 ICM 獎金權益 ＆ 氣泡係數計算器</h3>
+<p>試著調整下方 2–6 位玩家的籌碼與獎金結構（或點選泡沫期一鍵範例），親眼看懂大碼折價、短碼溢價與 Bubble Factor 如何拉高跟注門檻：</p>
+<div class="widget" data-widget="icm-calculator" data-preset="classic_503020"></div>
+
+<h3>8. 下一步</h3>
+<p>先複習 <a href="#/learn/mtt-basics">錦標賽（MTT）入門</a> 的階段概念；立刻前往 <a href="#/ranges">翻前範圍表（切至 🏆 錦標賽 MTT 模式）</a> 查看 10bb／15bb／20bb／40bb 含 Ante 範圍矩陣，再到 <a href="#/quiz/mtt_pushfold">MTT 推擠與短碼決策</a> 或 <a href="#/quiz/mtt_icm">ICM 與泡沫決策特訓</a> 實戰刷題；最後到 <a href="#/quiz/theory?topic=icm-pushfold">本課測驗</a> 檢查理解。</p>
 `,
   sources: [
     { title: 'Wikipedia — Independent Chip Model', url: 'https://en.wikipedia.org/wiki/Independent_Chip_Model' },

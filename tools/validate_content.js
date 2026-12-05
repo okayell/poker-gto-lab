@@ -12,14 +12,14 @@ const vm = require('vm');
 const ROOT = path.resolve(__dirname, '..');
 const JS = path.join(ROOT, 'static', 'js');
 
-const BASE_FILES = ['core.js', 'evaluator.js', 'ranges.js', 'theory_part1.js', 'theory_part2.js', 'glossary.js', 'questions.js'];
+const BASE_FILES = ['core.js', 'evaluator.js', 'ranges.js', 'icm_engine.js', 'mtt_ranges.js', 'theory_part1.js', 'theory_part2.js', 'glossary.js', 'questions.js'];
 const CONTENT_FILES = ['lessons_beginner.js', 'lessons_core_plus.js', 'lessons_postflop_plus.js', 'lessons_advanced_plus.js',
   'glossary_extra.js', 'knowledge.js', 'lesson_meta.js', 'postflop_spots.js', 'questions_extra.js', 'faq.js', 'study_plan.js', 'en_terms.js'];
 
 const STAGES = ['beginner', 'basics', 'gto', 'preflop', 'postflop', 'advanced'];
 const WIDGETS = ['hand-rankings', 'showdown-game', 'hand-walkthrough', 'position-table', 'hand-tiers', 'outs-table',
-  'draw-outs-examples', 'pot-odds-mini', 'bet-size-table', 'preflop-cheatsheet'];
-const QUIZ_MODES = ['preflop', 'paint', 'theory', 'math', 'terms', 'equity', 'mix', 'showdown', 'handname', 'outs', 'position', 'nuts', 'texture', 'spots'];
+  'draw-outs-examples', 'pot-odds-mini', 'bet-size-table', 'preflop-cheatsheet', 'icm-calculator'];
+const QUIZ_MODES = ['preflop', 'paint', 'theory', 'math', 'terms', 'equity', 'mix', 'showdown', 'handname', 'outs', 'position', 'nuts', 'texture', 'spots', 'mtt_pushfold', 'mtt_icm'];
 const WIKI_TABS = ['glossary', 'faq', 'tips', 'leaks', 'cheatsheet', 'resources'];
 const GLOSS_CATS = ['gto', 'action', 'position', 'math', 'strategy', 'hand', 'board', 'player', 'basic', 'tournament', 'slang'];
 const RES_CATS = ['book', 'site', 'blog', 'video', 'course', 'tool', 'solver', 'community', 'zh'];

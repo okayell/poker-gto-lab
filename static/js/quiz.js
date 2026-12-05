@@ -15,6 +15,7 @@
   const GTO = (window.GTO = window.GTO || {});
 
   const QUIZ_GROUPS = [
+    { id: 'mtt', icon: '🏆', title: '錦標賽 MTT 專訓', sub: '10–40bb 含 Ante 推擠（Push/Fold）、Re-shove 與 ICM 泡沫決策' },
     { id: 'beginner', icon: '🐣', title: '新手入門', sub: '先把牌型、比牌、位置和 Outs 練到直覺反應' },
     { id: 'preflop', icon: '🃏', title: '翻前範圍', sub: '6 人桌各位置該加注、跟注還是棄牌' },
     { id: 'postflop', icon: '🎯', title: '翻後決策', sub: '真實情境：C-Bet、防守、轉牌開火、河牌價值與抓詐' },
@@ -24,19 +25,23 @@
   const QUIZ_MODES = Object.keys(GTO.DRILLS || {}).map((id) => ({
     id, icon: GTO.DRILLS[id].icon, title: GTO.DRILLS[id].title, sub: GTO.DRILLS[id].sub, group: GTO.DRILLS[id].group || 'beginner',
   })).concat([
+    { id: 'mtt_pushfold', icon: '💥', title: 'MTT 推擠與短碼決策', sub: '10–40bb 含 1bb Ante：Push/Fold、Call Shove、Re-shove 與 BB 寬防', group: 'mtt' },
+    { id: 'mtt_icm', icon: '🧮', title: 'ICM 與泡沫決策特訓', sub: '動態算 Malmuth–Harville $EV、Bubble Factor 與泡沫跟注門檻', group: 'mtt' },
     { id: 'preflop', icon: '♠️', title: '翻前決策', sub: '看位置與前面動作，選加注 / 跟注 / 棄牌', group: 'preflop' },
-    { id: 'paint', icon: '🎨', title: '範圍默寫', sub: '在 13×13 表上塗出正確的開池範圍', group: 'preflop' },
+    { id: 'paint', icon: '🎨', title: '範圍默寫', sub: '在 13×13 表上塗出正確範圍（支援現金桌與 MTT）', group: 'preflop' },
     { id: 'theory', icon: '📚', title: 'GTO 理論測驗', sub: '各課觀念題隨機抽考', group: 'gto' },
     { id: 'math', icon: '🧮', title: '撲克數學', sub: '底池賠率、MDF、Alpha、EV 動態計算', group: 'gto' },
     { id: 'equity', icon: '📊', title: '勝率直覺', sub: '猜猜這手牌對決的勝率是多少', group: 'gto' },
     { id: 'terms', icon: '🔤', title: '術語快問', sub: '撲克術語與定義隨機配對', group: 'gto' },
-    { id: 'mix', icon: '⚡', title: '綜合隨機', sub: '新手題、翻前、理論、數學全混合', group: 'mix' },
+    { id: 'mix', icon: '⚡', title: '綜合隨機', sub: '新手題、翻前、MTT、理論、數學全混合', group: 'mix' },
   ]);
 
   // 當前練習階段統計（不影響全域持久化統計，方便隨時看本次手感）
   const session = {
     mode: 'preflop',
     catFilter: 'all',     // all | rfi | vsrfi | vs3bet | vs4bet
+    mttStackFilter: 0,    // 0 (all) | 10 | 15 | 20 | 40
+    mttCatFilter: 'all',  // all | mtt_push | mtt_call_shove | mtt_rfi | mtt_reshove | mtt_vsrfi
     heroFilter: 'all',    // all | UTG | HJ | CO | BTN | SB | BB
     scenarioFilter: '',   // 指定單一 scenario id
     sampling: 'focus',    // focus（邊緣牌強化） | random（完全隨機）
@@ -44,6 +49,7 @@
     topicFilter: 'all',
     lvFilter: 0,
     mathFilter: 'all',
+    showHubIcm: false,
     streak: 0,
     total: 0,
     correct: 0,
@@ -117,10 +123,195 @@
     return GTO.pick(list);
   }
 
+  function pickMttScenario() {
+    if (session.scenarioFilter && GTO.SCENARIOS[session.scenarioFilter] && GTO.SCENARIOS[session.scenarioFilter].format === 'mtt') {
+      return GTO.SCENARIOS[session.scenarioFilter];
+    }
+    const allMtt = (GTO.getScenarioList ? GTO.getScenarioList('mtt') : GTO.MTT_SCENARIO_LIST) || [];
+    let list = allMtt.filter((s) => {
+      if (session.mttStackFilter && s.stackBb !== session.mttStackFilter) return false;
+      if (session.mttCatFilter !== 'all' && s.cat !== session.mttCatFilter) return false;
+      if (session.heroFilter !== 'all' && s.hero !== session.heroFilter) return false;
+      return true;
+    });
+    if (!list.length) list = allMtt.length ? allMtt : GTO.SCENARIO_LIST;
+    return GTO.pick(list);
+  }
+
+  // ===========================================================================
+  // 產生一題「MTT 短碼推擠 / Re-shove / 含 Ante 翻前實戰題」
+  // ===========================================================================
+  function generateMttPushfoldQuestion(forcedScenario, forcedHand) {
+    const sc = forcedScenario || pickMttScenario();
+    const hand = forcedHand || sampleHandForScenario(sc, session.sampling);
+    const cards = GTO.randomCombo(hand);
+
+    const actions = [sc.primaryAction];
+    if (sc.secondaryAction) actions.push(sc.secondaryAction);
+    actions.push('fold');
+
+    let situationDesc = '';
+    const bb = sc.stackBb || 10;
+    if (sc.cat === 'mtt_push') {
+      situationDesc = '【MTT <strong>' + bb + 'bb</strong> 有效籌碼 · 含 1bb BB Ante（死錢 2.5bb）】前面全數棄牌到你（<strong>' + sc.hero + ' ' + GTO.POS_ZH[sc.hero] + '</strong>），你要直接全下（Push）還是棄牌？';
+    } else if (sc.cat === 'mtt_call_shove') {
+      situationDesc = '【MTT <strong>' + bb + 'bb</strong> 有效籌碼 · 含 1bb BB Ante】<strong>' + sc.villain + '（' + GTO.POS_ZH[sc.villain] + '）</strong>直接全下 <strong>' + bb + 'bb</strong>，輪到你在 <strong>BB 大盲</strong>（已投 1bb 盲注＋1bb Ante，補跟 ' + (bb - 1) + 'bb）：';
+    } else if (sc.cat === 'mtt_rfi') {
+      situationDesc = '【MTT <strong>' + bb + 'bb</strong> 有效籌碼 · 含 1bb BB Ante】前面所有玩家棄牌到你（<strong>' + sc.hero + ' ' + GTO.POS_ZH[sc.hero] + '</strong>），標準尺度 <strong>' + GTO.esc(sc.openSize) + '</strong>，你要進攻還是棄牌？';
+    } else if (sc.cat === 'mtt_reshove') {
+      situationDesc = '【MTT <strong>' + bb + 'bb</strong> 有效籌碼 · 含 1bb BB Ante】<strong>' + sc.villain + '（' + GTO.POS_ZH[sc.villain] + '）</strong>開池 <strong>2.0bb</strong>，輪到你在 <strong>' + sc.hero + '（' + GTO.POS_ZH[sc.hero] + '）</strong>選擇 3-Bet 全下（Re-shove）、平跟還是棄牌：';
+    } else {
+      situationDesc = '【MTT <strong>' + bb + 'bb</strong> 有效籌碼 · 含 1bb BB Ante】<strong>' + sc.villain + '（' + GTO.POS_ZH[sc.villain] + '）</strong>開池 <strong>2.1bb</strong>，輪到你在 <strong>' + sc.hero + '（' + GTO.POS_ZH[sc.hero] + '）</strong>應對：';
+    }
+
+    return {
+      kind: 'preflop',
+      modeKey: 'mtt_pushfold',
+      sc,
+      hand,
+      cards,
+      actions,
+      situationDesc,
+    };
+  }
+
+  // ===========================================================================
+  // 產生一題「ICM 與泡沫決策特訓」（即時 Malmuth–Harville 計算）
+  // ===========================================================================
+  function generateIcmQuestion() {
+    if (!GTO.ICM) return generateMathQuestion();
+    const kind = GTO.pick(['call-ev', 'call-ev', 'bf-req', 'pressure', 'chip-leader-ev']);
+
+    if (kind === 'call-ev') {
+      // 3 人搶 2 獎（650 / 350）或 4 人搶 3 獎（500 / 300 / 200）泡沫對決
+      const is4 = Math.random() < 0.45;
+      const payouts = is4 ? [500, 300, 200] : [650, 350];
+      const stacks = is4
+        ? [18 + GTO.randInt(10), 42 + GTO.randInt(16), 14 + GTO.randInt(8), 5 + GTO.randInt(5)]
+        : [16 + GTO.randInt(10), 38 + GTO.randInt(16), 6 + GTO.randInt(5)];
+      const bf = GTO.ICM.bubbleFactor(stacks, payouts, 0, 1, { deadPot: 2.5, heroPosted: 1.0, villainPosted: 0.5 });
+      const reqPct = bf.reqEquity * 100;
+      const chipPct = bf.chipReqEquity * 100;
+      // 刻意落在 cEV 可跟但 ICM 需判斷的黃金區間：一半設在 [chipPct+2, reqPct-3]（-$EV 應棄），一半設在 [reqPct+4, Math.min(78, reqPct+12)]（+$EV 應跟）
+      const shouldCall = Math.random() < 0.45;
+      const handEq = shouldCall
+        ? Math.min(82, Math.round(reqPct + 5 + GTO.randInt(7)))
+        : Math.max(Math.round(chipPct + 1), Math.min(Math.round(reqPct - 3), Math.round((chipPct + reqPct) / 2)));
+      const diff = bf.diffAt(handEq / 100);
+      const isPlus = diff >= 0;
+
+      const payStr = payouts.map((x, i) => '第 ' + (i + 1) + ' 名 $' + x).join(' / ');
+      const stkHtml = stacks.map((st, i) =>
+        '<span class="icm-q-pill ' + (i === 0 ? 'hero' : i === 1 ? 'vill' : '') + '">' +
+          (i === 0 ? '👤 你 (中碼)' : i === 1 ? '🔥 大碼對手 (All-in)' : '短碼 P' + (i + 1)) +
+          ' <strong>' + st + 'bb</strong>' +
+        '</span>'
+      ).join('');
+
+      const opts = [
+        '✅ 跟注全下（ICM +$EV，實際勝率高於風險溢價門檻）',
+        '❌ 棄牌保命（雖然籌碼賠率夠，但 ICM 泡沫壓力讓跟注為 -$EV）',
+        '⚖️ 兩者完全無差（因為錦標賽籌碼價值與現金桌完全線性）',
+        '🚀 只有勝率超過 85% 才能在泡沫期跟注全下',
+      ];
+      return {
+        kind: 'mcq',
+        mode: 'mtt_icm',
+        badge: '🫧 ICM 泡沫全下決策（' + (is4 ? '4 人搶 3 獎' : '3 人搶 2 獎') + '）',
+        lessonLink: '#/learn/icm-pushfold',
+        visualHtml:
+          '<div class="icm-q-box">' +
+            '<div class="icm-q-pay">🏆 獎金結構：<strong>' + payStr + '</strong>（死錢 2.5bb）</div>' +
+            '<div class="icm-q-stacks">' + stkHtml + '</div>' +
+            '<div class="icm-q-meta">你在大盲（已投 1bb），面對大碼全下；你對其範圍的估計勝率為 <strong>' + handEq + '%</strong></div>' +
+          '</div>',
+        q: '在這個泡沫期處境中，若你估計自己這手牌面對大碼全下範圍有 ' + handEq + '% 勝率，依 Malmuth–Harville ICM 模型你應該跟注還是棄牌？',
+        opts,
+        ans: isPlus ? 0 : 1,
+        exp: 'Malmuth–Harville 精確計算：此局 Bubble Factor = ' + bf.bf.toFixed(2) +
+          '。現金桌（cEV）僅需 ' + chipPct.toFixed(1) + '% 勝率即可跟注，但加入泡沫期 ICM 風險溢價（+' + Math.max(0, bf.riskPremium * 100).toFixed(1) + '%）後，實際需要 ' + reqPct.toFixed(1) + '% 勝率才能打平！' +
+          '棄牌保底 $' + bf.evFold.toFixed(1) + '，以 ' + handEq + '% 勝率跟注期望獎金為 $' + bf.evCallAt(handEq / 100).toFixed(1) +
+          '（差額 ' + (diff >= 0 ? '+' : '') + '$' + diff.toFixed(1) + '），因此正確決策是「' + (isPlus ? '跟注全下' : '棄牌保命') + '」。',
+      };
+    }
+
+    if (kind === 'bf-req') {
+      const bfVal = GTO.pick([1.15, 1.25, 1.4, 1.6, 1.85, 2.1, 2.5]);
+      const req = (bfVal / (bfVal + 1)) * 100;
+      const { opts, ans } = makeNumericOptions(req, '%', [-9.5, -5.5, 5.5, 8.5, -12, 11], 45, 88, 1);
+      return {
+        kind: 'mcq',
+        mode: 'mtt_icm',
+        badge: '🧮 Bubble Factor 必要勝率換算',
+        lessonLink: '#/learn/icm-pushfold',
+        q: '在錦標賽泡沫期，經過 ICM 計算你面對某位對手等額全下（無死錢簡化）時的氣泡係數（Bubble Factor）為 ' + bfVal.toFixed(2) + '。請問你至少需要多少勝率，跟注這筆全下才不會虧損獎金期望值（$EV）？',
+        opts,
+        ans,
+        exp: '公式：ICM 必要勝率 = BF ÷（BF + 1）= ' + bfVal.toFixed(2) + ' ÷ ' + (bfVal + 1).toFixed(2) + ' = ' + req.toFixed(1) + '%。相較現金桌（BF = 1.0 → 50%），氣泡係數越高代表「輸掉出局的痛」遠大於「贏得翻倍的爽」，風險溢價高達 +' + (req - 50).toFixed(1) + '%！',
+      };
+    }
+
+    if (kind === 'pressure') {
+      const stacks = [48, 22, 19, 6];
+      const payouts = [500, 300, 200];
+      const res = GTO.ICM.calculate(stacks, payouts);
+      const bfMedVsBig = GTO.ICM.bubbleFactor(stacks, payouts, 1, 0, {}).bf;
+      const bfBigVsMed = GTO.ICM.bubbleFactor(stacks, payouts, 0, 1, {}).bf;
+      return {
+        kind: 'mcq',
+        mode: 'mtt_icm',
+        badge: '🫧 ICM 泡沫壓力直覺',
+        lessonLink: '#/learn/icm-pushfold',
+        visualHtml:
+          '<div class="icm-q-box">' +
+            '<div class="icm-q-pay">🏆 4 人搶 3 獎泡沫期（$500 / $300 / $200）</div>' +
+            '<div class="icm-q-stacks">' +
+              '<span class="icm-q-pill vill">P1 大碼 <strong>48bb</strong></span>' +
+              '<span class="icm-q-pill hero">P2 中碼 <strong>22bb</strong></span>' +
+              '<span class="icm-q-pill">P3 中碼 <strong>19bb</strong></span>' +
+              '<span class="icm-q-pill">P4 極短碼 <strong>6bb</strong></span>' +
+            '</div>' +
+          '</div>',
+        q: '4 人搶 3 獎的泡沫期，籌碼為 P1(48bb)、P2(22bb)、P3(19bb)、P4(6bb)。請問哪一種對決的「被全下方」承受最高的 ICM 氣泡係數（Bubble Factor），最應該極度收緊？',
+        opts: [
+          'P2 中碼（22bb）面對 P1 大碼（48bb）的全下',
+          'P1 大碼（48bb）面對 P4 極短碼（6bb）的全下',
+          'P4 極短碼（6bb）面對 P1 大碼（48bb）的全下',
+          '四人承受的氣泡係數完全相同',
+        ],
+        ans: 0,
+        exp: '在泡沫期「被大碼覆蓋的中籌碼」永遠承受最高 ICM 壓力！P2 只要坐著等 6bb 極短碼出局就能穩拿至少 $200（目前 ICM 價值高達 $' + res.players[1].equity.toFixed(1) + '），一旦跟 P1 碰撞出局瞬間歸零（BF 高達 ' + bfMedVsBig.toFixed(2) + '！）；反觀 P1 覆蓋所有人（BF 僅 ' + bfBigVsMed.toFixed(2) + '），可以盡情施壓中碼！',
+      };
+    }
+
+    // chip-leader-ev
+    const s1 = GTO.pick([50, 55, 60, 65]);
+    const s2 = Math.round((100 - s1) * 0.7);
+    const s3 = 100 - s1 - s2;
+    const payouts = [500, 300, 200];
+    const res = GTO.ICM.calculate([s1, s2, s3], payouts);
+    const eq1 = res.players[0].equity;
+    const { opts, ans } = makeNumericOptions(eq1, '', [-55, -30, 35, 65, 90, -85], 250, 650, 1);
+    const optsDollar = opts.map((x) => '$' + x);
+    return {
+      kind: 'mcq',
+      mode: 'mtt_icm',
+      badge: '💰 ICM 籌碼非線性折價計算',
+      lessonLink: '#/learn/icm-pushfold',
+      q: '3 人已進獎金圈（獎金 $500 / $300 / $200，總獎池 $1,000），三人籌碼占比分別為 ' + s1 + '%、' + s2 + '%、' + s3 + '%。請問領先者（握有 ' + s1 + '% 籌碼）依 Malmuth–Harville 模型計算的真實 ICM 獎金權益約是多少？',
+      opts: optsDollar,
+      ans,
+      exp: '領先者雖然掌握 ' + s1 + '% 的籌碼，但因為第 1 名獎金上限只有 $500（不可能獨拿 $' + (s1 * 10) + '），其籌碼必須「折價」！精確計算：第 1 名機率 ' + s1 + '%（×$500）＋ 第 2 名機率 ' + (res.players[0].finishProbs[1] * 100).toFixed(1) + '%（×$300）＋ 第 3 名機率 ' + (res.players[0].finishProbs[2] * 100).toFixed(1) + '%（×$200）= $' + eq1.toFixed(1) + '。',
+    };
+  }
+
   // ===========================================================================
   // 產生一題「翻前牌桌實戰題」
   // ===========================================================================
   function generatePreflopQuestion(forcedScenario, forcedHand) {
+    if (forcedScenario && forcedScenario.format === 'mtt') {
+      return generateMttPushfoldQuestion(forcedScenario, forcedHand);
+    }
     const sc = forcedScenario || pickPreflopScenario();
     const hand = forcedHand || sampleHandForScenario(sc, session.sampling);
     const cards = GTO.randomCombo(hand);
@@ -482,22 +673,32 @@
       const pos = order[(heroIdx + i) % 6];
       const isHero = pos === sc.hero;
       const isVillain = pos === sc.villain;
+      const isMtt = sc.format === 'mtt';
       let status = '待行動', chip = '', cls = 'tseat seat-' + i;
       if (pos === 'SB') chip = '0.5bb';
-      if (pos === 'BB') chip = '1.0bb';
+      if (pos === 'BB') chip = isMtt ? '1bb+Ante' : '1.0bb';
 
       const posOrderIdx = order.indexOf(pos);
       const heroOrderIdx = order.indexOf(sc.hero);
       const vilOrderIdx = sc.villain ? order.indexOf(sc.villain) : -1;
 
-      if (sc.cat === 'rfi') {
+      if (sc.cat === 'rfi' || sc.cat === 'mtt_push' || sc.cat === 'mtt_rfi') {
         if (posOrderIdx < heroOrderIdx) { status = '棄牌'; cls += ' folded'; chip = ''; }
         else if (isHero) { status = '輪到你行動'; cls += ' hero active'; }
-      } else if (sc.cat === 'vsrfi') {
+      } else if (sc.cat === 'mtt_call_shove') {
+        if (posOrderIdx < vilOrderIdx) { status = '棄牌'; cls += ' folded'; chip = ''; }
+        else if (isVillain) {
+          status = '全下 All-in!';
+          chip = (sc.stackBb || 10) + 'bb 全下';
+          cls += ' villain';
+        } else if (posOrderIdx > vilOrderIdx && posOrderIdx < heroOrderIdx) {
+          status = '棄牌'; cls += ' folded'; chip = '';
+        } else if (isHero) { status = '輪到你決定跟/棄'; cls += ' hero active'; }
+      } else if (sc.cat === 'vsrfi' || sc.cat === 'mtt_reshove' || sc.cat === 'mtt_vsrfi') {
         if (posOrderIdx < vilOrderIdx) { status = '棄牌'; cls += ' folded'; chip = ''; }
         else if (isVillain) {
           status = '開池加注';
-          chip = pos === 'SB' ? '3.0bb' : '2.5bb';
+          chip = isMtt ? (sc.stackBb >= 40 ? '2.1bb' : '2.0bb') : (pos === 'SB' ? '3.0bb' : '2.5bb');
           cls += ' villain';
         } else if (posOrderIdx > vilOrderIdx && posOrderIdx < heroOrderIdx) {
           status = '棄牌'; cls += ' folded'; chip = '';
@@ -548,11 +749,15 @@
       );
     }
 
+    const tableTag = sc.format === 'mtt'
+      ? '<div class="felt-tag mtt">🏆 6-Max MTT · ' + (sc.stackBb || 10) + 'bb · 含 1bb BB Ante</div>'
+      : '<div class="felt-tag">6-Max Cash · 100bb · 無前注</div>';
+
     return (
       '<div class="poker-table-wrap">' +
         '<div class="poker-felt">' +
           '<div class="felt-center">' +
-            '<div class="felt-tag">6-Max Cash · 100bb · 無前注</div>' +
+            tableTag +
             '<div class="felt-title">' + GTO.esc(sc.title) + '</div>' +
             '<div class="felt-hand-pill">你的手牌：<strong>' + q.hand + '</strong>（' + GTO.HAND_INFO[q.hand].combos + ' 組）</div>' +
           '</div>' +
@@ -611,11 +816,23 @@
     const pLabel = GTO.ACTIONS[pAct].label;
     const bestScore = (GTO.progress.paint && GTO.progress.paint.best && GTO.progress.paint.best[sc.id]) || null;
 
-    const scOptions = GTO.SCENARIO_LIST.map((s) =>
-      '<option value="' + s.id + '"' + (s.id === sc.id ? ' selected' : '') + '>' +
-      '[' + (s.cat === 'rfi' ? '開池' : s.cat === 'vsrfi' ? '面對開池' : s.cat === 'vs3bet' ? '被3-Bet' : '面對4-Bet') + '] ' +
-      GTO.esc(s.title) + ' (' + GTO.esc(s.targetPct) + ')</option>'
-    ).join('');
+    const cashList = GTO.getScenarioList ? GTO.getScenarioList('cash') : GTO.SCENARIO_LIST;
+    const mttList = GTO.getScenarioList ? GTO.getScenarioList('mtt') : [];
+    const catLbl = (c) => ({
+      rfi: '開池', vsrfi: '面對開池', vs3bet: '被3-Bet', vs4bet: '面對4-Bet',
+      mtt_push: 'MTT全下', mtt_call_shove: 'MTT跟全下', mtt_rfi: 'MTT開池', mtt_reshove: 'MTT反推', mtt_vsrfi: 'MTT防守',
+    }[c] || c);
+    const scOptions =
+      '<optgroup label="💵 現金桌 100bb（' + cashList.length + ' 組）">' +
+        cashList.map((s) =>
+          '<option value="' + s.id + '"' + (s.id === sc.id ? ' selected' : '') + '>[' + catLbl(s.cat) + '] ' + GTO.esc(s.title) + ' (' + GTO.esc(s.targetPct) + ')</option>'
+        ).join('') +
+      '</optgroup>' +
+      (mttList.length ? '<optgroup label="🏆 錦標賽 MTT 含 Ante（' + mttList.length + ' 組）">' +
+        mttList.map((s) =>
+          '<option value="' + s.id + '"' + (s.id === sc.id ? ' selected' : '') + '>[' + s.stackBb + 'bb ' + catLbl(s.cat) + '] ' + GTO.esc(s.title) + ' (' + GTO.esc(s.targetPct) + ')</option>'
+        ).join('') +
+      '</optgroup>' : '');
 
     container.innerHTML =
       '<div class="card paint-wrap">' +
@@ -659,7 +876,8 @@
       renderPaintMode(container);
     });
     container.querySelector('#paintRandScBtn').addEventListener('click', () => {
-      const next = GTO.pick(GTO.SCENARIO_LIST);
+      const pool = GTO.getScenarioList ? GTO.getScenarioList(GTO.getGameMode()) : GTO.SCENARIO_LIST;
+      const next = GTO.pick(pool.length ? pool : GTO.SCENARIO_LIST);
       initPaintScenario(next.id);
       renderPaintMode(container);
     });
@@ -911,7 +1129,12 @@
     if (queryParams && queryParams.scenario && GTO.SCENARIOS[queryParams.scenario]) {
       session.scenarioFilter = queryParams.scenario;
       const sc = GTO.SCENARIOS[queryParams.scenario];
-      session.catFilter = sc.cat;
+      if (sc.format === 'mtt') {
+        session.mttStackFilter = sc.stackBb || 0;
+        session.mttCatFilter = sc.cat;
+      } else {
+        session.catFilter = sc.cat;
+      }
     }
     if (queryParams && queryParams.topic) {
       session.topicFilter = queryParams.topic;
@@ -919,9 +1142,13 @@
     } else if (submode === 'theory') {
       session.topicFilter = 'all';
     }
-    if (submode === 'preflop' && !(queryParams && queryParams.scenario)) session.scenarioFilter = '';
+    if ((submode === 'preflop' || submode === 'mtt_pushfold') && !(queryParams && queryParams.scenario)) session.scenarioFilter = '';
+    if (submode === 'mtt_pushfold' || submode === 'mtt_icm') {
+      if (GTO.setGameMode) GTO.setGameMode('mtt');
+    }
     const mode = QUIZ_MODES.find((m) => m.id === session.mode) || QUIZ_MODES[0];
     const sameGroup = QUIZ_MODES.filter((m) => m.group === mode.group);
+    const showIcmBtn = session.mode === 'mtt_pushfold' || session.mode === 'mtt_icm';
 
     root.innerHTML =
       '<div class="drill-head">' +
@@ -929,16 +1156,43 @@
         '<div class="dh-title"><span class="dh-ic">' + mode.icon + '</span><div><h1>' + mode.title + '</h1><p>' + mode.sub + '</p></div></div>' +
         '<div class="session-scoreboard" id="quizScoreboard"></div>' +
       '</div>' +
-      (sameGroup.length > 1 ? '<nav class="drill-switch">' + sameGroup.map((m) =>
-        '<a class="ds-tab ' + (m.id === mode.id ? 'on' : '') + '" href="#/quiz/' + m.id + '">' + m.icon + ' ' + m.title + '</a>').join('') + '</nav>' : '') +
+      (sameGroup.length > 1 || showIcmBtn ? '<nav class="drill-switch">' + sameGroup.map((m) =>
+        '<a class="ds-tab ' + (m.id === mode.id ? 'on' : '') + '" href="#/quiz/' + m.id + '">' + m.icon + ' ' + m.title + '</a>').join('') +
+        (showIcmBtn ? '<button type="button" class="ds-tab icm-tab ' + (session.showHubIcm ? 'on' : '') + '" id="quizIcmToggleBtn">🧮 ' + (session.showHubIcm ? '收合 ICM 計算器' : '互動 ICM 計算器') + '</button>' : '') +
+      '</nav>' : '') +
+      (showIcmBtn ? '<div class="card icm-drawer-card" id="quizIcmDrawer" ' + (session.showHubIcm ? '' : 'hidden') + '></div>' : '') +
       '<div id="quizFilterBar"></div>' +
       '<div id="quizStageArea"></div>' +
       '<div class="kbd-hint">⌨️ 快捷鍵：<kbd>1</kbd>–<kbd>4</kbd> 選答案，<kbd>Space</kbd> / <kbd>Enter</kbd> 下一題</div>';
+
+    if (showIcmBtn) {
+      const btn = root.querySelector('#quizIcmToggleBtn');
+      const dr = root.querySelector('#quizIcmDrawer');
+      if (session.showHubIcm && dr && GTO.ICM) {
+        dr.__icmInit = true;
+        GTO.ICM.renderCalculator(dr, { preset: 'bubble_3_6535' });
+      }
+      if (btn && dr) {
+        btn.addEventListener('click', () => {
+          session.showHubIcm = !session.showHubIcm;
+          dr.hidden = !session.showHubIcm;
+          btn.classList.toggle('on', session.showHubIcm);
+          btn.textContent = '🧮 ' + (session.showHubIcm ? '收合 ICM 計算器' : '互動 ICM 計算器');
+          if (session.showHubIcm && !dr.__icmInit && GTO.ICM) {
+            dr.__icmInit = true;
+            GTO.ICM.renderCalculator(dr, { preset: 'bubble_3_6535' });
+          }
+        });
+      }
+    }
 
     updateScoreboard();
     renderFilterBar();
     if (session.mode === 'paint') {
       if (session.scenarioFilter) initPaintScenario(session.scenarioFilter);
+      else if (GTO.getGameMode && GTO.getGameMode() === 'mtt' && GTO.SCENARIOS['mtt_10_push_btn'] && (!GTO.SCENARIOS[paintState.scId] || GTO.SCENARIOS[paintState.scId].format !== 'mtt')) {
+        initPaintScenario('mtt_10_push_btn');
+      }
       renderPaintMode(root.querySelector('#quizStageArea'));
     } else {
       nextQuestion();
@@ -954,7 +1208,9 @@
     const goal = (p.settings && p.settings.dailyGoal) || 30;
     const acc = p.totals.a ? Math.round((p.totals.c / p.totals.a) * 100) : 0;
     const level = (p.settings && p.settings.level) || '';
-    const rec = level === 'gto' ? 'preflop' : level === 'casual' ? 'outs' : 'showdown';
+    const gmode = GTO.getGameMode ? GTO.getGameMode() : 'cash';
+    const isMtt = gmode === 'mtt';
+    const rec = isMtt ? 'mtt_pushfold' : (level === 'gto' ? 'preflop' : level === 'casual' ? 'outs' : 'showdown');
     const recMode = QUIZ_MODES.find((m) => m.id === rec) || QUIZ_MODES[0];
     const modeCard = (m) => {
       const st = p.modes[m.id] || { a: 0, c: 0 };
@@ -966,20 +1222,57 @@
         '<span class="mc-go">開始 →</span>' +
       '</a>';
     };
+
+    // 依賽制調整群組排序：MTT 模式下把「錦標賽 MTT 專訓」置頂，現金桌模式下放在翻前範圍之後
+    const orderedGroups = isMtt
+      ? QUIZ_GROUPS
+      : QUIZ_GROUPS.filter((g) => g.id !== 'mtt').concat(QUIZ_GROUPS.filter((g) => g.id === 'mtt'));
+
     root.innerHTML =
-      GTO.ui.pageHead({ icon: '🎯', title: '練習中心', sub: '每一題都是隨機產生、永遠刷不完。建議每天 15–30 題，答錯的題目會自動記到「我的進度」。' }) +
+      GTO.ui.pageHead({ icon: '🎯', title: '練習中心', sub: '每一題都是隨機產生、永遠刷不完。支援現金桌 100bb 與錦標賽 MTT（含 Ante・Push/Fold・ICM）雙模式特訓。' }) +
+      '<div class="mode-bar card" id="quizModeBar">' +
+        '<div class="mb-left">' +
+          GTO.modeSwitchHtml(gmode, { cashLabel: '💵 現金桌 100bb', mttLabel: '🏆 錦標賽 MTT（含 Ante）' }) +
+          '<span class="mb-hint muted small">' + (isMtt ? '已切換至錦標賽特訓：優先顯示 Push/Fold 推擠、Re-shove 與 ICM 泡沫題庫' : '標準現金桌模式（仍可往下找到 MTT 專訓與全部通用題型）') + '</span>' +
+        '</div>' +
+        (isMtt ? '<div class="mb-right">' +
+          '<button type="button" class="btn ' + (session.showHubIcm ? 'accent' : '') + '" id="hubIcmToggleBtn">🧮 ' + (session.showHubIcm ? '收合 ICM 計算器' : '互動 ICM 計算器') + '</button>' +
+          '<a class="btn" href="#/ranges/mtt_10_push_btn">📊 看 MTT 範圍表</a>' +
+        '</div>' : '') +
+      '</div>' +
+      (isMtt ? '<div class="card icm-drawer-card" id="hubIcmDrawer" ' + (session.showHubIcm ? '' : 'hidden') + '></div>' : '') +
       '<div class="hub-top">' +
         '<div class="hub-goal">' + GTO.ui.progressRing(Math.min(100, Math.round(today / goal * 100)), 84, today + '/' + goal) +
           '<div><small>今日目標</small><b>' + (today >= goal ? '🎉 今日目標達成！' : '再 ' + (goal - today) + ' 題達成') + '</b>' +
           '<span class="muted">連續學習 ' + GTO.studyDays() + ' 天 · 總正確率 ' + acc + '%</span></div></div>' +
-        '<a class="hub-rec" href="#/quiz/' + recMode.id + '"><small>為你推薦</small><b>' + recMode.icon + ' ' + recMode.title + '</b><span>' + recMode.sub + '</span><em>立即開始 →</em></a>' +
+        '<a class="hub-rec" href="#/quiz/' + recMode.id + '"><small>' + (isMtt ? '🏆 MTT 為你推薦' : '為你推薦') + '</small><b>' + recMode.icon + ' ' + recMode.title + '</b><span>' + recMode.sub + '</span><em>立即開始 →</em></a>' +
       '</div>' +
-      QUIZ_GROUPS.map((g) => {
+      orderedGroups.map((g) => {
         const ms = QUIZ_MODES.filter((m) => m.group === g.id);
         if (!ms.length) return '';
         return '<section class="hub-sec"><div class="hub-sec-head"><span>' + g.icon + '</span><div><h2>' + g.title + '</h2><p>' + g.sub + '</p></div></div>' +
           '<div class="mode-grid">' + ms.map(modeCard).join('') + '</div></section>';
       }).join('');
+
+    const bar = root.querySelector('#quizModeBar');
+    if (bar) {
+      bar.addEventListener('click', (e) => {
+        const mb = e.target.closest('[data-gmode]');
+        if (mb) {
+          GTO.setGameMode(mb.getAttribute('data-gmode'));
+          renderPracticeHub(root);
+          return;
+        }
+        if (e.target.closest('#hubIcmToggleBtn')) {
+          session.showHubIcm = !session.showHubIcm;
+          renderPracticeHub(root);
+        }
+      });
+    }
+    if (isMtt && session.showHubIcm) {
+      const dr = root.querySelector('#hubIcmDrawer');
+      if (dr && GTO.ICM) GTO.ICM.renderCalculator(dr, { preset: 'bubble_3_6535' });
+    }
   }
 
   function updateScoreboard() {
@@ -996,6 +1289,64 @@
     const bar = activeRoot && activeRoot.querySelector('#quizFilterBar');
     if (!bar) return;
     if (session.mode === 'paint') { bar.innerHTML = ''; return; }
+
+    if (session.mode === 'mtt_pushfold') {
+      const mttList = (GTO.getScenarioList ? GTO.getScenarioList('mtt') : GTO.MTT_SCENARIO_LIST) || [];
+      const scOpts = '<option value="">🎲 在下方篩選條件內隨機抽 MTT 情境</option>' +
+        mttList.map((s) =>
+          '<option value="' + s.id + '"' + (session.scenarioFilter === s.id ? ' selected' : '') + '>' +
+          '[' + s.stackBb + 'bb] ' + GTO.esc(s.title) + ' (' + GTO.esc(s.targetPct) + ')</option>'
+        ).join('');
+
+      bar.innerHTML =
+        '<div class="filter-bar">' +
+          '<div class="fgroup">' +
+            '<span class="flbl">籌碼深度：</span>' +
+            [[0, '全部'], [10, '10bb 推棄'], [15, '15bb 短碼'], [20, '20bb 短中'], [40, '40bb 中深']].map(([bb, lbl]) =>
+              '<button type="button" class="fpill ' + (!session.scenarioFilter && session.mttStackFilter === bb ? 'active' : '') + '" data-mtt-stack="' + bb + '">' + lbl + '</button>'
+            ).join('') +
+          '</div>' +
+          '<div class="fgroup">' +
+            '<span class="flbl">情境：</span>' +
+            [['all', '全部'], ['mtt_push', '🚀 10bb Push'], ['mtt_call_shove', '🛡️ 跟全下'], ['mtt_rfi', '🚀 含Ante開池'], ['mtt_reshove', '💥 Re-shove'], ['mtt_vsrfi', '⚔️ 40bb防守']].map(([k, lbl]) =>
+              '<button type="button" class="fpill ' + (!session.scenarioFilter && session.mttCatFilter === k ? 'active' : '') + '" data-mtt-cat="' + k + '">' + lbl + '</button>'
+            ).join('') +
+          '</div>' +
+          '<div class="fgroup">' +
+            '<select id="qfMttScenarioSelect" class="inp sm">' + scOpts + '</select>' +
+            '<button type="button" class="fpill ' + (session.sampling === 'focus' ? 'active' : '') + '" id="qfMttSamplingBtn">' +
+              (session.sampling === 'focus' ? '🎯 邊緣牌強化抽題' : '🎲 完全隨機抽牌') +
+            '</button>' +
+          '</div>' +
+        '</div>';
+
+      bar.querySelectorAll('[data-mtt-stack]').forEach((b) => {
+        b.addEventListener('click', () => {
+          session.scenarioFilter = '';
+          session.mttStackFilter = Number(b.getAttribute('data-mtt-stack'));
+          renderFilterBar();
+          nextQuestion();
+        });
+      });
+      bar.querySelectorAll('[data-mtt-cat]').forEach((b) => {
+        b.addEventListener('click', () => {
+          session.scenarioFilter = '';
+          session.mttCatFilter = b.getAttribute('data-mtt-cat');
+          renderFilterBar();
+          nextQuestion();
+        });
+      });
+      bar.querySelector('#qfMttScenarioSelect').addEventListener('change', (e) => {
+        session.scenarioFilter = e.target.value;
+        renderFilterBar();
+        nextQuestion();
+      });
+      bar.querySelector('#qfMttSamplingBtn').addEventListener('click', () => {
+        session.sampling = session.sampling === 'focus' ? 'random' : 'focus';
+        renderFilterBar();
+      });
+      return;
+    }
 
     if (session.mode === 'preflop') {
       const scOpts = '<option value="">🎲 在下方篩選條件內隨機抽情境</option>' +
@@ -1120,11 +1471,16 @@
     } else {
       let m = session.mode;
       if (m === 'mix') {
-        const W = { preflop: 22, theory: 18, math: 11, terms: 8, equity: 5, showdown: 6, handname: 4, outs: 6, position: 3, texture: 5, nuts: 5, spots: (GTO.POSTFLOP_SPOTS || []).length ? 10 : 0 };
+        const isMttMode = GTO.getGameMode && GTO.getGameMode() === 'mtt';
+        const W = isMttMode
+          ? { mtt_pushfold: 24, mtt_icm: 18, preflop: 10, theory: 14, math: 10, terms: 6, equity: 5, showdown: 4, outs: 4, spots: (GTO.POSTFLOP_SPOTS || []).length ? 5 : 0 }
+          : { preflop: 20, mtt_pushfold: 8, mtt_icm: 6, theory: 16, math: 10, terms: 7, equity: 5, showdown: 6, handname: 4, outs: 6, position: 3, texture: 4, nuts: 4, spots: (GTO.POSTFLOP_SPOTS || []).length ? 9 : 0 };
         const DRILL_IDS = ['showdown', 'handname', 'outs', 'position', 'texture', 'nuts', 'spots'];
         m = GTO.weightedPick(Object.keys(W).filter((k) => !DRILL_IDS.includes(k) || (GTO.DRILLS && GTO.DRILLS[k])), (k) => W[k]);
       }
       if (GTO.DRILLS && GTO.DRILLS[m]) q = GTO.DRILLS[m].gen();
+      else if (m === 'mtt_pushfold') q = generateMttPushfoldQuestion();
+      else if (m === 'mtt_icm') q = generateIcmQuestion();
       else if (m === 'preflop') q = generatePreflopQuestion();
       else if (m === 'theory') q = generateTheoryQuestion();
       else if (m === 'math') q = generateMathQuestion();
@@ -1233,7 +1589,7 @@
       const mk = q.sc.id + ':' + q.hand;
       pf.missed[mk] = (pf.missed[mk] || 0) + 1;
     }
-    GTO.recordAnswer('preflop', res.ok, {
+    GTO.recordAnswer(q.modeKey || 'preflop', res.ok, {
       mistake: {
         kind: 'preflop',
         scId: q.sc.id,

@@ -4952,3 +4952,397 @@ select.inp { max-width: 100%; min-width: 0; text-overflow: ellipsis; }
   color: var(--brass-light);
   white-space: nowrap;
 }
+
+
+/* ============================================================================
+ * 10. 錦標賽 MTT 模式、Push/Fold 動作色與互動 ICM 計算器
+ * ============================================================================ */
+:root {
+  --act-push: #d97706;
+  --act-reshove: #c2410c;
+}
+.rcell.act-push { background: var(--act-push); color: #fff; }
+.rcell.act-reshove { background: var(--act-reshove); color: #fff; }
+.sw.act-push, .sw-dot.act-push { background: var(--act-push); }
+.sw.act-reshove, .sw-dot.act-reshove { background: var(--act-reshove); }
+.fq.act-push { border-left-color: var(--act-push); }
+.fq.act-reshove { border-left-color: var(--act-reshove); }
+.act-choice-btn.act-push { border-color: rgba(217, 119, 6, 0.55); background: rgba(217, 119, 6, 0.14); }
+.act-choice-btn.act-push:hover { background: rgba(217, 119, 6, 0.28); }
+.act-choice-btn.act-reshove { border-color: rgba(194, 65, 12, 0.55); background: rgba(194, 65, 12, 0.14); }
+.act-choice-btn.act-reshove:hover { background: rgba(194, 65, 12, 0.28); }
+
+/* 全站賽制模式切換列與膠囊（現金桌 100bb vs 錦標賽 MTT） */
+.mode-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 14px;
+  padding: 12px 16px;
+  margin-bottom: 14px;
+}
+.mb-left, .mb-right {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.mode-switch-seg {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px;
+  background: var(--surface-sub);
+  border: 1px solid var(--border-strong);
+  border-radius: 10px;
+  gap: 3px;
+}
+.mode-switch-seg .ms-btn {
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 700;
+  padding: 6px 13px;
+  border-radius: 7px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.15s ease;
+}
+.mode-switch-seg .ms-btn:hover {
+  color: var(--text);
+}
+.mode-switch-seg .ms-btn.on {
+  background: rgba(52, 161, 115, 0.22);
+  color: #8ee5be;
+  box-shadow: inset 0 0 0 1px rgba(52, 161, 115, 0.45);
+}
+.mode-switch-seg .ms-btn.mtt.on {
+  background: rgba(201, 162, 89, 0.24);
+  color: #f6e0a5;
+  box-shadow: inset 0 0 0 1px rgba(201, 162, 89, 0.52);
+}
+.mode-switch-seg.compact .ms-btn {
+  padding: 4px 10px;
+  font-size: 12px;
+}
+
+/* MTT 籌碼深度按鈕列與標記 */
+.pk-stacks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.pk-stack {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 7px 14px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--surface-sub);
+  color: var(--text-2);
+  cursor: pointer;
+  transition: all 0.15s;
+  min-width: 112px;
+}
+.pk-stack b {
+  font-family: var(--font-mono);
+  font-size: 15px;
+  color: var(--text);
+}
+.pk-stack small {
+  font-size: 11px;
+  color: var(--muted);
+}
+.pk-stack:hover {
+  border-color: rgba(201, 162, 89, 0.48);
+  background: var(--surface-elev);
+}
+.pk-stack.on {
+  border-color: var(--brass);
+  background: rgba(201, 162, 89, 0.16);
+}
+.pk-stack.on b { color: var(--brass-light); }
+
+.mtt-inline-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 99px;
+  font-size: 11.5px;
+  font-weight: 800;
+  background: rgba(201, 162, 89, 0.18);
+  color: #f6e0a5;
+  border: 1px solid rgba(201, 162, 89, 0.45);
+  vertical-align: middle;
+}
+.mtt-mini-tag {
+  display: inline-block;
+  padding: 1px 5px;
+  border-radius: 5px;
+  font-size: 10px;
+  font-weight: 800;
+  background: rgba(201, 162, 89, 0.2);
+  color: #f5dda2;
+}
+.mtt-mini-tag.bubble {
+  background: rgba(217, 119, 6, 0.26);
+  color: #fde68a;
+}
+.felt-tag.mtt {
+  background: rgba(201, 162, 89, 0.22);
+  color: #f6e3b5;
+  border: 1px solid rgba(201, 162, 89, 0.48);
+}
+.seat-chip {
+  white-space: nowrap;
+}
+
+/* 互動 ICM 計算器元件 */
+.icm-drawer-card {
+  margin-bottom: 14px;
+  padding: 16px 18px;
+  border-color: rgba(201, 162, 89, 0.4);
+}
+.tool-card-full {
+  grid-column: 1 / -1;
+}
+.icm-calc-box {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.icm-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+.icm-head strong {
+  display: block;
+  font-size: 15px;
+  color: var(--brass-light);
+}
+.icm-head .muted {
+  display: block;
+  font-size: 12.5px;
+  margin-top: 2px;
+}
+.icm-presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.icm-ctrl-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  background: var(--surface-sub);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+.icm-count-ctrl, .icm-pay-ctrl {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+}
+.icm-pay-col {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.icm-pay-inp {
+  width: 78px !important;
+  padding: 4px 7px !important;
+  font-family: var(--font-mono);
+}
+.icm-stk-inp {
+  width: 74px !important;
+  padding: 4px 7px !important;
+  font-family: var(--font-mono);
+}
+.icm-table-wrap {
+  overflow-x: auto;
+}
+.icm-tbl {
+  margin: 0 !important;
+}
+.icm-tag {
+  display: inline-block;
+  padding: 2px 7px;
+  border-radius: 6px;
+  font-size: 11.5px;
+  font-weight: 700;
+}
+.icm-tag.up { background: var(--ok-bg); color: var(--ok-fg); }
+.icm-tag.dn { background: var(--warn-bg); color: var(--warn-fg); }
+.icm-tag.eq { background: var(--surface-elev); color: var(--muted); }
+.icm-sim {
+  padding: 12px 14px;
+  background: var(--surface-sub);
+  border: 1px solid rgba(201, 162, 89, 0.28);
+  border-radius: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.icm-sim-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
+}
+.icm-sim-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(155px, 1fr));
+  gap: 10px;
+}
+.icm-sim-row label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.icm-sim-row input[type="range"] {
+  accent-color: var(--brass);
+  height: 28px;
+}
+.icm-explain {
+  line-height: 1.6;
+}
+
+/* ICM 練習題目視覺盒 */
+.icm-q-box {
+  background: var(--surface-sub);
+  border: 1px solid rgba(201, 162, 89, 0.35);
+  border-radius: 12px;
+  padding: 12px 14px;
+  margin-bottom: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.icm-q-pay {
+  font-size: 13px;
+  color: var(--brass-light);
+}
+.icm-q-stacks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.icm-q-pill {
+  padding: 5px 10px;
+  border-radius: 8px;
+  background: var(--surface-elev);
+  border: 1px solid var(--border);
+  font-size: 12.5px;
+}
+.icm-q-pill.hero {
+  border-color: var(--brass);
+  background: rgba(201, 162, 89, 0.16);
+}
+.icm-q-pill.vill {
+  border-color: rgba(207, 86, 70, 0.55);
+  background: rgba(207, 86, 70, 0.14);
+}
+.icm-q-meta {
+  font-size: 13px;
+  color: var(--text-2);
+}
+
+/* 6 人實戰桌 MTT HUD 狀態列、淘汰座位與結算視窗 */
+.arena-mtt-hud {
+  padding: 9px 14px;
+  background: linear-gradient(180deg, rgba(28, 25, 18, 0.94) 0%, rgba(18, 20, 22, 0.96) 100%);
+  border: 1px solid rgba(201, 162, 89, 0.36);
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+.arena-mtt-hud.is-bubble {
+  border-color: rgba(245, 158, 11, 0.72);
+  box-shadow: 0 0 0 1px rgba(245, 158, 11, 0.25);
+}
+.amh-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  font-size: 12px;
+}
+.amh-pill {
+  padding: 3px 9px;
+  border-radius: 99px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid var(--border);
+  color: var(--text-2);
+  font-family: var(--font-mono);
+  white-space: nowrap;
+}
+.amh-pill.lv {
+  background: rgba(201, 162, 89, 0.18);
+  border-color: rgba(201, 162, 89, 0.45);
+  color: #f6e0a5;
+  font-weight: 700;
+}
+.amh-pill.icm {
+  background: rgba(52, 161, 115, 0.16);
+  border-color: rgba(52, 161, 115, 0.4);
+  color: #9be8c3;
+}
+.amh-bubble-alert {
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: rgba(217, 119, 6, 0.18);
+  border: 1px solid rgba(245, 158, 11, 0.5);
+  color: #fde68a;
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+.arena-seat.eliminated {
+  opacity: 0.42;
+  filter: grayscale(0.75);
+}
+.eliminated-badge {
+  border-style: dashed !important;
+  cursor: default !important;
+}
+.mtt-finish-modal {
+  text-align: center;
+  max-width: 440px;
+  padding: 26px 22px;
+}
+.mfm-ic {
+  font-size: 46px;
+  line-height: 1;
+  margin-bottom: 10px;
+}
+.mfm-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+@media (max-width: 680px) {
+  .mode-bar { padding: 10px 12px; }
+  .mb-left, .mb-right { width: 100%; }
+  .mode-switch-seg { width: 100%; max-width: 100%; box-sizing: border-box; }
+  .mode-switch-seg .ms-btn { flex: 1 1 0; min-width: 0; text-align: center; font-size: 11.5px; padding: 6px 6px; white-space: normal; line-height: 1.25; }
+  .pk-stack { min-width: calc(50% - 4px); }
+  .amh-row { gap: 5px; font-size: 11px; }
+  .amh-pill { padding: 2px 7px; }
+}

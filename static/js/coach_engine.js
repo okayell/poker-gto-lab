@@ -449,6 +449,33 @@
       }
     });
 
+    // 0. 錦標賽 MTT 與泡沫期 ICM 觀念（若本手為 MTT 模式）
+    if (handRecord && handRecord.gameMode === 'mtt') {
+      const m = handRecord.mttMeta || {};
+      const heroStart = (handRecord.startingStacks && handRecord.startingStacks[0]) || 25;
+      if (m.isBubble || heroStart <= 16) {
+        addConcept(
+          m.isBubble ? '🫧 泡沫期 ICM' : '💥 MTT 短碼推擠',
+          m.isBubble
+            ? '本手處於 3 人搶 2 獎的「泡沫期」，輸掉出局的獎金損失遠大於翻倍收益（高 Bubble Factor）。'
+            : '本手 Hero 有效籌碼約 ' + heroStart + 'bb（含 1bb BB Ante），進入短碼 Push / Fold 與 Re-shove 區間。',
+          'icm-pushfold',
+          /ICM|Bubble|推擠|15bb/i,
+          m.isBubble
+            ? '泡沫期中籌碼應避免與大碼邊緣碰撞；大籌碼則可利用低氣泡係數積極施壓。'
+            : '15bb 以下含 Ante 死錢佔比高，直接全下才能最大化棄牌權益，切忌小額開池後棄給全下。'
+        );
+      } else {
+        addConcept(
+          '🏆 MTT 含 Ante',
+          '本手為錦標賽 Lv.' + (m.level || 1) + '（含 1bb BB Ante，剩餘 ' + (m.aliveCount || 6) + ' 人），無每手抽水且死錢多 1bb。',
+          'mtt-basics',
+          /錦標賽|Ante|階段/i,
+          '含 Ante 時翻前開池尺度縮小為 2–2.1bb，大盲防守與後位冷跟範圍皆比現金桌明顯放寬。'
+        );
+      }
+    }
+
     if (hasLimp) {
       addConcept(
         '翻前結構',
@@ -658,7 +685,26 @@
       const isUnopened = pfrCount === 0 && (toCall <= 0 || (snap.currentBet <= 1.0 && heroPos !== 'BB'));
       const handKey = heroCards.length === 2 ? (GTO.AIPersonas && GTO.AIPersonas.cardsToHandKey ? GTO.AIPersonas.cardsToHandKey(heroCards) : heroCards[0][0] + heroCards[1][0]) : '';
 
-      if (isUnopened) {
+      const isMttSnap = (snap.gameMode === 'mtt') || (table && table.mode === 'mtt');
+      const mttInfo = snap.mttMeta || (table && table.getMttStatus ? table.getMttStatus() : null);
+
+      if (isMttSnap && GTO.SCENARIOS) {
+        const bucket = effectiveStack <= 12.5 ? 10 : effectiveStack <= 17.5 ? 15 : effectiveStack <= 28 ? 20 : 40;
+        if (isUnopened) {
+          const cand = (bucket === 10 ? 'mtt_10_push_' : 'mtt_' + bucket + '_rfi_') + hPosL;
+          matchedScenarioId = GTO.SCENARIOS[cand] ? cand : 'mtt_10_push_btn';
+        } else if (pfrCount === 1) {
+          const oPos = (snap.openerPos || 'BTN').toLowerCase();
+          const cands = bucket <= 12.5
+            ? ['mtt_10_call_' + hPosL + '_' + oPos, 'mtt_10_call_bb_' + oPos, 'mtt_15_reshove_' + hPosL + '_' + oPos]
+            : bucket <= 20
+              ? ['mtt_' + bucket + '_reshove_' + hPosL + '_' + oPos, 'mtt_15_reshove_' + hPosL + '_' + oPos, 'mtt_40_vsrfi_' + hPosL + '_' + oPos]
+              : ['mtt_40_vsrfi_' + hPosL + '_' + oPos, 'mtt_40_vsrfi_bb_btn'];
+          matchedScenarioId = cands.find((id) => GTO.SCENARIOS[id]) || 'mtt_40_vsrfi_bb_btn';
+        } else {
+          matchedScenarioId = 'vs3bet_' + hPosL + '_btn' in GTO.SCENARIOS ? 'vs3bet_' + hPosL + '_btn' : 'vs3bet_btn_bb';
+        }
+      } else if (isUnopened) {
         const rfiMap = { UTG: 'rfi_utg', HJ: 'rfi_hj', CO: 'rfi_co', BTN: 'rfi_btn', SB: 'rfi_sb' };
         matchedScenarioId = rfiMap[hPos] || 'rfi_btn';
       } else if (pfrCount === 1) {
@@ -679,23 +725,27 @@
       const cell = sc && sc.cells ? sc.cells[handKey] : null;
 
       if (isUnopened) {
+        const openStd = isMttSnap ? (effectiveStack <= 12.5 ? effectiveStack : (heroPos === 'SB' ? 2.5 : 2.1)) : (heroPos === 'SB' ? 3.0 : 2.5);
+        const openTxt = isMttSnap && effectiveStack <= 12.5 ? '直接全下 Push (' + effectiveStack + 'bb)' : '加注 ' + openStd + 'bb';
 
         if (heroAction === 'call') {
           // 致命失誤：翻前主動平跟溜入 (Open Limp)
           grade = 'blunder';
           gradeLabel = '❌ 嚴重失誤';
           evLossBb = 2.2;
-          recAction = cell && cell.primary > 0.3 ? 'raise' : 'fold';
-          recAmount = heroPos === 'SB' ? 3.0 : 2.5;
+          recAction = cell && cell.primary > 0.3 ? (effectiveStack <= 12.5 && isMttSnap ? 'allin' : 'raise') : 'fold';
+          recAmount = openStd;
           leak = LEAK_DEFINITIONS.open_limp;
           gtoAdvice = {
-            action: recAction === 'raise' ? '加注 2.5bb' : '直接棄牌',
-            size: '2.5bb',
-            reason: '6-Max 翻前無人加注時應嚴格遵守「加注或棄牌（Raise-or-Fold）」，絕不主動溜入平跟。',
+            action: recAction === 'fold' ? '直接棄牌' : openTxt,
+            size: openStd + 'bb',
+            reason: isMttSnap && effectiveStack <= 12.5
+              ? 'MTT ' + effectiveStack + 'bb 含 Ante 應嚴格採「Push / Fold」直接全下搶死錢，溜入平跟會白白送掉棄牌權益。'
+              : '6-Max 翻前無人加注時應嚴格遵守「加注或棄牌（Raise-or-Fold）」，絕不主動溜入平跟。',
           };
           exploitAdvice = {
-            action: '開池加注 2.5bb',
-            villainTendency: '後位有盲注與侵略型玩家',
+            action: openTxt,
+            villainTendency: isMttSnap ? '含 1bb BB Ante 死錢豐厚，後位隨時準備 Re-shove' : '後位有盲注與侵略型玩家',
             reason: '主動溜入平跟只會引來後位加注孤立你，白白損失盲注並在沒位置情況下被動挨打。',
           };
         } else if (cell) {
@@ -703,20 +753,34 @@
             grade = 'mistake';
             gradeLabel = '⚠️ 明顯失誤';
             evLossBb = 1.8;
-            recAction = 'raise';
-            recAmount = heroPos === 'SB' ? 3.0 : 2.5;
+            recAction = (isMttSnap && effectiveStack <= 12.5) ? 'allin' : 'raise';
+            recAmount = openStd;
             leak = LEAK_DEFINITIONS.open_limp;
-            gtoAdvice = { action: '加注開池', size: '2.5bb', reason: handKey + ' 在 ' + heroPos + ' 是 100% 必開核心手牌，棄牌過度緊弱。' };
-          } else if (cell.fold >= 0.8 && (heroAction === 'raise' || heroAction === 'bet')) {
+            gtoAdvice = {
+              action: openTxt,
+              size: openStd + 'bb',
+              reason: handKey + ' 在 ' + heroPos + (isMttSnap ? '（MTT ' + sc.stackBb + 'bb 含 Ante）' : '') + ' 是 100% 必進攻核心牌，棄牌過度緊弱。' +
+                (mttInfo && mttInfo.isBubble ? '（若身處泡沫期被大碼覆蓋可略微收緊邊緣牌，但核心強牌仍應進攻。）' : ''),
+            };
+          } else if (cell.fold >= 0.8 && (heroAction === 'raise' || heroAction === 'bet' || heroAction === 'allin')) {
             grade = 'inaccuracy';
             gradeLabel = '💡 小瑕疵';
             evLossBb = 0.8;
             recAction = 'fold';
-            gtoAdvice = { action: '棄牌', size: '0bb', reason: handKey + ' 超出 ' + heroPos + ' 開池範圍，屬於邊緣負期望值手牌。' };
+            gtoAdvice = {
+              action: '棄牌',
+              size: '0bb',
+              reason: handKey + ' 超出 ' + heroPos + (isMttSnap ? '（MTT ' + sc.stackBb + 'bb）' : '') + ' 開池範圍，屬於邊緣負期望值手牌。',
+            };
           } else {
             grade = 'best';
             gradeLabel = '🌟 最佳決策';
-            gtoAdvice = { action: heroAction, size: heroAmount + 'bb', reason: '完全符合 ' + heroPos + ' GTO 範圍矩陣標準頻率。' };
+            gtoAdvice = {
+              action: heroAction,
+              size: heroAmount + 'bb',
+              reason: '完全符合 ' + heroPos + (isMttSnap ? ' MTT ' + sc.stackBb + 'bb（含 Ante）' : ' ') + 'GTO 範圍矩陣標準頻率。' +
+                (mttInfo && mttInfo.isBubble ? ' 🫧 泡沫期提醒：注意對手籌碼是否覆蓋你，隨時考量 Bubble Factor 風險溢價。' : ''),
+            };
           }
         }
       } else {

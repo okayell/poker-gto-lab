@@ -152,11 +152,13 @@
       seat.name = shuffledNames[i - 1] || '牌手 ' + i;
       seat.tilt = 0;
 
-      if (stackMode === '100bb') {
-        seat.stack = 100.0;
-      } else {
-        const [minB, maxB] = persona.stackRange;
-        seat.stack = GTO.TableEngine.roundBb(minB + Math.random() * (maxB - minB));
+      if (table.mode !== 'mtt') {
+        if (stackMode === '100bb') {
+          seat.stack = 100.0;
+        } else {
+          const [minB, maxB] = persona.stackRange;
+          seat.stack = GTO.TableEngine.roundBb(minB + Math.random() * (maxB - minB));
+        }
       }
     }
   }
@@ -240,6 +242,64 @@
     if (street === 'preflop') {
       const isUnopened = currentBet <= 1.0;
 
+      // MTT 錦標賽短碼專屬決策分支（有效籌碼 <= 14bb 時改用 Push/Fold ＆ Re-shove，含泡沫期 ICM 調整）
+      if (table.mode === 'mtt') {
+        const effStack = GTO.TableEngine.roundBb(s.stack + s.currentBet);
+        const mttInfo = table.getMttStatus ? table.getMttStatus() : null;
+        const isBubble = !!(mttInfo && mttInfo.isBubble);
+        const aliveStacks = table.seats.filter((x) => !x.sittingOut && !x.eliminated && x.stack > 0).map((x) => x.stack);
+        const maxStk = aliveStacks.length ? Math.max.apply(null, aliveStacks) : effStack;
+        const isChipLeader = effStack >= maxStk * 0.95;
+        const icmBias = isBubble ? (isChipLeader ? -0.08 : 0.08) : 0; // 泡沫大碼放寬施壓，中短碼收緊
+
+        if (effStack <= 14.5) {
+          if (isUnopened) {
+            const pushScId = 'mtt_10_push_' + pos.toLowerCase();
+            const pSc = GTO.SCENARIOS && GTO.SCENARIOS[pushScId];
+            const cell = pSc && pSc.cells && pSc.cells[handKey];
+            const wantPush = cell ? (cell.primary >= 0.5 && (icmBias <= 0 || cell.primary === 1 || rawPower > 0.62)) : (rawPower > (0.58 + icmBias));
+            if (wantPush && (legal.canRaise || legal.canBet)) {
+              action = 'allin';
+              targetAmount = legal.maxRaiseTo;
+              reason = 'MTT 短碼 ' + effStack + 'bb 含 Ante 直接全下 Push';
+            } else {
+              action = legal.canCheck ? 'check' : 'fold';
+              reason = 'MTT 短碼邊緣牌棄牌保籌碼';
+            }
+            s.timingTell = action === 'allin' ? '⏳ 長考' : '⚡ 俐落';
+            return { action, targetAmount: action === 'allin' ? legal.maxRaiseTo : 0, amount: action === 'allin' ? legal.maxRaiseTo : 0, timingTell: s.timingTell, delayMs: action === 'allin' ? 1150 : 750, reason };
+          } else {
+            // 面對前位開池或全下：Re-shove / Call Shove / Fold
+            const facingShove = toCall >= s.stack * 0.6;
+            const callScId = 'mtt_10_call_bb_' + (table.openerPos || 'btn').toLowerCase();
+            const cSc = GTO.SCENARIOS && GTO.SCENARIOS[callScId];
+            const cell = cSc && cSc.cells && cSc.cells[handKey];
+            if (facingShove) {
+              const shouldCall = cell
+                ? (cell.primary >= 0.5 && (icmBias <= 0 || rawPower > 0.66))
+                : (rawPower > (0.64 + icmBias));
+              action = (shouldCall && legal.canCall) ? 'call' : 'fold';
+              reason = shouldCall ? 'MTT 短碼面對全下達必要勝率跟注' : 'MTT 短碼避開高風險全下';
+            } else {
+              const reshoveOk = rawPower > (0.62 + icmBias) && legal.canRaise;
+              if (reshoveOk) {
+                action = 'allin';
+                targetAmount = legal.maxRaiseTo;
+                reason = 'MTT 短碼 3-Bet 全下 Re-shove 搶死錢';
+              } else if (pos === 'BB' && legal.canCall && toCall <= 1.5 && rawPower > 0.34) {
+                action = 'call';
+                reason = 'MTT BB 含 Ante 極佳賠率防守';
+              } else {
+                action = legal.canCheck ? 'check' : 'fold';
+                reason = 'MTT 短碼棄牌';
+              }
+            }
+            s.timingTell = action === 'allin' ? '⏳ 長考' : '⏱️ 正常';
+            return { action, targetAmount: action === 'allin' ? legal.maxRaiseTo : 0, amount: action === 'allin' ? legal.maxRaiseTo : 0, timingTell: s.timingTell, delayMs: action === 'allin' ? 1150 : 850, reason };
+          }
+        }
+      }
+
       if (personaKey === 'gto') {
         const gtoRes = queryGtoPreflop(pos, holeCards, currentBet);
         if (gtoRes && gtoRes.cell) {
@@ -247,7 +307,9 @@
           const rnd = Math.random();
           if (rnd < c.primary) {
             action = isUnopened ? (legal.canBet ? 'bet' : 'raise') : (legal.canRaise ? 'raise' : 'call');
-            targetAmount = isUnopened ? (pos === 'SB' ? 3.0 : 2.5) : GTO.TableEngine.roundBb(currentBet * 3.0);
+            const mttOpen = pos === 'SB' ? 2.5 : 2.1;
+            const cashOpen = pos === 'SB' ? 3.0 : 2.5;
+            targetAmount = isUnopened ? (table.mode === 'mtt' ? mttOpen : cashOpen) : GTO.TableEngine.roundBb(currentBet * 3.0);
             reason = '依 GTO 範圍表採取標準頻率進攻';
           } else if (rnd < c.primary + c.call) {
             action = legal.canCheck ? 'check' : 'call';

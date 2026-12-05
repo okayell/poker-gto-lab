@@ -5,8 +5,22 @@
   'use strict';
   const GTO = (window.GTO = window.GTO || {});
   GTO.RELEASES_DATA = {
-  "current_version": "1.1.0",
+  "current_version": "1.2.0",
   "releases": [
+    {
+      "version": "1.2.0",
+      "date": "2026-12-05",
+      "bump": "minor",
+      "title": "錦標賽 MTT 全站雙模式上線・34 組含 Ante 短中碼範圍・ICM 計算器與 6 人錦標賽實戰桌",
+      "highlights": [
+        "全站支援「💵 現金桌 100bb」與「🏆 錦標賽 MTT（含 1bb BB Ante）」一鍵切換並跨頁聯動記憶，涵蓋範圍表、練習中心與 6 人 AI 實戰桌",
+        "新增 34 組 6-Max MTT 含 Ante 翻前範圍矩陣（10bb 純 Push/Fold 與 Call Shove、15bb 開池與 Re-shove、20bb 短中碼開防、40bb 含 Ante 深碼開防），全站達 74 組範圍並支援現金桌／MTT 跨賽制雙表對比",
+        "全新 Malmuth–Harville 精確 ICM 獎金權益與氣泡係數（Bubble Factor）計算器，整合於 ICM 課程、範圍表與練習中心一鍵展開抽屜及計算工具箱",
+        "新增「💥 MTT 推擠與短碼決策」與「🧮 ICM 與泡沫決策特訓」2 種無限隨機練習模式（全站共 16 種練習），並同步讓範圍默寫與綜合隨機支援 MTT",
+        "6 人 AI 實戰桌新增完整錦標賽模式（25bb 標準／15bb 加速／40bb 深碼／🫧 3 人泡沫期開場、1bb BB Ante、每 6 手自動升盲、禁補碼淘汰制、即時 ICM 權益 HUD 與奪冠結算），雙軌覆盤室同步升級 MTT 短碼／ICM 診斷"
+      ],
+      "files_count": 0
+    },
     {
       "version": "1.1.0",
       "date": "2026-11-26",

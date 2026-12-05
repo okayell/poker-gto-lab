@@ -312,9 +312,12 @@
             const p = item.netProfit ? item.netProfit[0] || 0 : 0;
             const heroCards = item.holeCards && item.holeCards[0] ? item.holeCards[0] : [];
             const pos = item.positions ? item.positions[0] || 'BTN' : 'BTN';
+            const mttTag = item.gameMode === 'mtt'
+              ? ((item.mttMeta && item.mttMeta.isBubble) ? ' <span class="mtt-mini-tag bubble">🫧 泡沫</span>' : ' <span class="mtt-mini-tag">🏆 MTT</span>')
+              : '';
             return '<div class="rs-item ' + (isCur ? 'active' : '') + '" data-hid="' + item.handId + '">' +
               '<div class="rsi-top">' +
-                '<span><b>#' + item.handNumber + '</b> (' + pos + ')</span>' +
+                '<span><b>#' + item.handNumber + '</b> (' + pos + ')' + mttTag + '</span>' +
                 '<span class="' + (p >= 0 ? 'plus' : 'minus') + '">' + (p >= 0 ? '+' : '') + p + 'bb</span>' +
               '</div>' +
               '<div class="rsi-bot">' +
@@ -335,8 +338,11 @@
         '<div class="card replay-viewer-card">' +
           '<div class="rv-head">' +
             '<div class="rv-title">' +
-              '<h3>第 #' + h.handNumber + ' 手覆盤</h3>' +
+              '<h3>第 #' + h.handNumber + ' 手覆盤' +
+                (h.gameMode === 'mtt' ? ' <span class="mtt-inline-tag">' + (h.mttMeta && h.mttMeta.isBubble ? '🫧 MTT 泡沫期' : '🏆 MTT Lv.' + ((h.mttMeta && h.mttMeta.level) || 1)) + '</span>' : '') +
+              '</h3>' +
               '<span class="rv-profit ' + (isHeroWin ? 'plus' : 'minus') + '">你的損益：' + (isHeroWin ? '+' : '') + heroProfit + 'bb</span>' +
+              (h.gameMode === 'mtt' && h.mttMeta ? '<span class="chip info">Ante ' + (h.anteBb || 1) + 'bb · 剩 ' + (h.mttMeta.aliveCount || 6) + ' 人' + (h.mttMeta.heroIcmEquity ? ' · ICM $' + Number(h.mttMeta.heroIcmEquity).toFixed(0) : '') + '</span>' : '') +
             '</div>' +
             '<div class="rv-actions">' +
               '<button type="button" class="btn-xs ' + (h.starred ? 'primary' : '') + '" id="btnReplayStar">' + (h.starred ? '⭐ 已收藏' : '☆ 收藏') + '</button>' +

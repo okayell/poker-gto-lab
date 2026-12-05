@@ -12,6 +12,18 @@
   }
 
   const POSITION_NAMES_6MAX = ['BTN', 'SB', 'BB', 'UTG', 'HJ', 'CO'];
+  const MTT_BLIND_LEVELS = [
+    { lv: 1, sbChips: 50, bbChips: 100 },
+    { lv: 2, sbChips: 75, bbChips: 150 },
+    { lv: 3, sbChips: 100, bbChips: 200 },
+    { lv: 4, sbChips: 150, bbChips: 300 },
+    { lv: 5, sbChips: 200, bbChips: 400 },
+    { lv: 6, sbChips: 300, bbChips: 600 },
+    { lv: 7, sbChips: 400, bbChips: 800 },
+    { lv: 8, sbChips: 500, bbChips: 1000 },
+  ];
+  const MTT_HANDS_PER_LEVEL = 6;
+  const MTT_PAYOUTS = [650, 350]; // 6-Max SNG / 決賽桌前 2 名給獎（總獎池 $1,000）
 
   /** 依在座未離席玩家數（2～6人）與莊家座位，計算各座位的標準位置名稱 */
   function assignPositions(seats, dealerSeat) {
@@ -53,28 +65,53 @@
     return posMap;
   }
 
-  /** 建立一張全新的 6-Max 撲克桌 */
+  /** 建立一張全新的 6-Max 撲克桌（支援 mode: 'cash' | 'mtt'） */
   function createTable(options) {
     options = options || {};
+    const mode = options.mode === 'mtt' ? 'mtt' : 'cash';
     const stackMode = options.stackMode || 'realistic'; // realistic | 100bb
+    const mttStage = options.mttStage || 'standard';    // standard(25bb) | turbo(15bb) | deep(40bb) | bubble(3人泡沫)
     const sbAmount = 0.5;
     const bbAmount = 1.0;
+    const anteAmount = mode === 'mtt' ? 1.0 : 0.0;
+
+    let mttLevel = mttStage === 'bubble' ? 3 : 1;
+    let mttLevelHands = 0;
+    let mttFinished = false;
+    let mttLevelJustIncreased = false;
+    const mttPayouts = (options.payouts && options.payouts.length) ? options.payouts.slice() : MTT_PAYOUTS.slice();
+
+    const mttInitStack = mttStage === 'turbo' ? 15.0 : mttStage === 'deep' ? 40.0 : 25.0;
 
     const seats = [];
     for (let i = 0; i < 6; i++) {
+      let initStack = mode === 'mtt' ? mttInitStack : 100.0;
+      let initOut = false;
+      let initElim = false;
+      let initPlace = 0;
+      if (mode === 'mtt' && mttStage === 'bubble') {
+        // 🫧 3 人泡沫期預設：Hero(20bb 中碼)、P1(42bb 大碼)、P2(10bb 短碼)，其餘 3 人已淘汰（第 4–6 名）
+        if (i === 0) initStack = 20.0;
+        else if (i === 1) initStack = 42.0;
+        else if (i === 2) initStack = 10.0;
+        else { initStack = 0.0; initOut = true; initElim = true; initPlace = i + 1; }
+      }
       seats.push({
         id: i,
         name: i === 0 ? '你 (Hero)' : '牌手 ' + i,
         persona: i === 0 ? 'human' : 'mixed',
         personaBadge: i === 0 ? '👤 你' : '🤖 AI',
         isHero: i === 0,
-        stack: 100.0,
+        stack: initStack,
         currentBet: 0.0,
         totalInvested: 0.0,
+        antePosted: 0.0,
         holeCards: [],
-        folded: false,
+        folded: initOut,
         allin: false,
-        sittingOut: false,
+        sittingOut: initOut,
+        eliminated: initElim,
+        finishPlace: initPlace,
         position: '',
         tilt: 0,
         timingTell: '',
@@ -100,12 +137,13 @@
     let board = [];
     let deck = [];
     let pot = 0.0;
+    let deadPot = 0.0; // BB Ante 死錢（歸入主池，不計入 currentBet / totalInvested）
     let currentBet = 0.0;
     let minRaiseIncrement = 1.0;
     let minRaiseTo = 2.0;
     let actionSeat = -1;
     let lastAggressor = -1;
-    let totalTableChips = 600.0;
+    let totalTableChips = seats.reduce((acc, s) => roundBb(acc + s.stack), 0.0);
     let handNumber = 0;
     let currentHandRecord = null;
     let actedThisRound = new Set();
@@ -196,6 +234,9 @@
             amount: tierAmount,
             eligible: eligible,
           });
+        } else if (tierAmount > 0 && pots.length > 0) {
+          // 已棄牌玩家的死錢層級（無未棄牌者達此投入），併入最近一層有效底池確保籌碼守恆
+          pots[pots.length - 1].amount = roundBb(pots[pots.length - 1].amount + tierAmount);
         }
         prevLevel = curLevel;
       }
@@ -215,7 +256,102 @@
         }
         merged.push(p);
       }
+      // 將 BB Ante 死錢併入主池（merged[0]），確保分池總和 100% 等於 pot
+      if (deadPot > 0) {
+        if (merged.length > 0) {
+          merged[0].amount = roundBb(merged[0].amount + deadPot);
+        } else {
+          const unfolded = seats.filter((s) => !s.sittingOut && !s.folded).map((s) => s.id);
+          if (unfolded.length) merged.push({ amount: deadPot, eligible: unfolded });
+        }
+      }
       return merged;
+    }
+
+    function getMttStatus() {
+      const lvObj = MTT_BLIND_LEVELS[Math.min(MTT_BLIND_LEVELS.length - 1, Math.max(0, mttLevel - 1))];
+      const aliveSeats = seats.filter((s) => !s.sittingOut && !s.eliminated && s.stack > 0);
+      const aliveCount = aliveSeats.length;
+      const isBubble = mode === 'mtt' && aliveCount === mttPayouts.length + 1;
+
+      // 依籌碼量計算 Hero 目前排名與即時 ICM 權益
+      let heroRank = aliveCount;
+      let heroIcmEquity = 0;
+      let heroIcmPct = 0;
+      const heroAlive = !seats[0].eliminated && seats[0].stack > 0;
+      if (mode === 'mtt' && heroAlive && aliveCount >= 1) {
+        const sorted = aliveSeats.slice().sort((a, b) => b.stack - a.stack);
+        heroRank = sorted.findIndex((s) => s.isHero) + 1;
+        if (GTO.ICM && GTO.ICM.calculate) {
+          const icmRes = GTO.ICM.calculate(aliveSeats.map((s) => s.stack), mttPayouts);
+          const hIdx = aliveSeats.findIndex((s) => s.isHero);
+          if (hIdx >= 0 && icmRes.players[hIdx]) {
+            heroIcmEquity = icmRes.players[hIdx].equity;
+            heroIcmPct = icmRes.players[hIdx].pctOfPool * 100;
+          }
+        }
+      }
+      const heroPlace = seats[0].eliminated
+        ? (seats[0].finishPlace || aliveCount + 1)
+        : (aliveCount === 1 ? 1 : heroRank);
+      const heroPrize = (mttFinished || seats[0].eliminated)
+        ? (heroPlace >= 1 && heroPlace <= mttPayouts.length ? mttPayouts[heroPlace - 1] : 0)
+        : 0;
+
+      return {
+        enabled: mode === 'mtt',
+        stage: mttStage,
+        level: lvObj.lv,
+        sbChips: lvObj.sbChips,
+        bbChips: lvObj.bbChips,
+        anteBb: anteAmount,
+        handsUntilNextLevel: mttLevel >= MTT_BLIND_LEVELS.length ? 0 : Math.max(1, MTT_HANDS_PER_LEVEL - (mttLevelHands % MTT_HANDS_PER_LEVEL)),
+        levelJustIncreased: mttLevelJustIncreased,
+        aliveCount,
+        isBubble,
+        payouts: mttPayouts.slice(),
+        heroRank,
+        heroIcmEquity,
+        heroIcmPct,
+        finished: mttFinished,
+        heroPlace,
+        heroPrize,
+      };
+    }
+
+    function updateMttEliminations() {
+      if (mode !== 'mtt') return;
+      const busted = [];
+      let aliveBefore = 0;
+      for (let i = 0; i < 6; i++) {
+        if (!seats[i].sittingOut && !seats[i].eliminated) aliveBefore++;
+      }
+      for (let i = 0; i < 6; i++) {
+        const s = seats[i];
+        if (!s.sittingOut && !s.eliminated && s.stack <= 0.05) {
+          busted.push(s);
+        }
+      }
+      if (busted.length) {
+        // 若同時多人出局，以開局籌碼較少者名次較後
+        busted.sort((a, b) => {
+          const sa = (currentHandRecord && currentHandRecord.startingStacks[a.id]) || 0;
+          const sb = (currentHandRecord && currentHandRecord.startingStacks[b.id]) || 0;
+          return sa - sb;
+        });
+        busted.forEach((s) => {
+          s.stack = 0.0;
+          s.sittingOut = true;
+          s.eliminated = true;
+          s.finishPlace = aliveBefore;
+          aliveBefore--;
+        });
+      }
+      const remaining = seats.filter((s) => !s.sittingOut && !s.eliminated && s.stack > 0);
+      if (remaining.length <= 1 || seats[0].eliminated) {
+        mttFinished = true;
+        if (remaining.length === 1) remaining[0].finishPlace = 1;
+      }
     }
 
     /** 斷言桌上籌碼守恆（誤差 <= 0.05bb） */
@@ -233,10 +369,36 @@
 
     /** 開始全新一手牌 */
     function startHand() {
+      mttLevelJustIncreased = false;
+      if (mode === 'mtt') {
+        const aliveNow = seats.filter((s) => !s.sittingOut && !s.eliminated && s.stack > 0.05);
+        if (mttFinished || aliveNow.length < 2) {
+          mttFinished = true;
+          street = 'ended';
+          actionSeat = -1;
+          return null;
+        }
+        // 每 6 手自動升盲（依新舊盲注比縮放各家有效 BB 籌碼，保持內部 1.0 = 1BB 精準守恆）
+        if (handNumber > 0 && mttLevelHands > 0 && mttLevelHands % MTT_HANDS_PER_LEVEL === 0 && mttLevel < MTT_BLIND_LEVELS.length) {
+          const oldBb = MTT_BLIND_LEVELS[mttLevel - 1].bbChips;
+          mttLevel++;
+          const newBb = MTT_BLIND_LEVELS[mttLevel - 1].bbChips;
+          const ratio = oldBb / newBb;
+          for (let i = 0; i < 6; i++) {
+            if (!seats[i].sittingOut && !seats[i].eliminated && seats[i].stack > 0) {
+              seats[i].stack = Math.max(0.5, roundBb(seats[i].stack * ratio));
+            }
+          }
+          mttLevelJustIncreased = true;
+        }
+        mttLevelHands++;
+      }
+
       handNumber++;
       // 輪轉莊家位
       let nextD = (dealerSeat + 1) % 6;
-      while (seats[nextD].sittingOut || seats[nextD].stack < 1.0) {
+      const minStackForSeat = mode === 'mtt' ? 0.05 : 1.0;
+      while (seats[nextD].sittingOut || seats[nextD].stack < minStackForSeat) {
         nextD = (nextD + 1) % 6;
         if (nextD === dealerSeat) break;
       }
@@ -248,8 +410,9 @@
         seats[i].position = posMap[i] || '';
         seats[i].currentBet = 0.0;
         seats[i].totalInvested = 0.0;
+        seats[i].antePosted = 0.0;
         seats[i].holeCards = [];
-        seats[i].folded = seats[i].sittingOut || seats[i].stack < 0.1;
+        seats[i].folded = seats[i].sittingOut || seats[i].stack < 0.05;
         seats[i].allin = false;
         seats[i].timingTell = '';
         seats[i].lastAction = '';
@@ -260,6 +423,7 @@
       deck = GTO.shuffle ? GTO.shuffle(GTO.pk.fullDeck()) : GTO.pk.fullDeck();
       board = [];
       pot = 0.0;
+      deadPot = 0.0;
 
       // 發底牌
       for (let i = 0; i < 6; i++) {
@@ -282,13 +446,16 @@
       }
       resetBetsForStreet();
 
-      // 下小盲與大盲
+      // 下小盲與大盲（MTT 模式額外由 BB 投入 1bb BB Ante 進入死錢主池）
       const activePositions = Object.keys(posMap).map(Number);
-      let sbSeat = activePositions.find((id) => posMap[id] === 'SB');
       let bbSeat = activePositions.find((id) => posMap[id] === 'BB');
+      let sbSeat = activePositions.find((id) => posMap[id] === 'SB');
 
+      // 單挑（Heads-up）時沒有獨立 SB，由 BTN 擔任小盲（必須避開 bbSeat）
+      if (sbSeat === undefined) sbSeat = activePositions.find((id) => id !== bbSeat);
       if (sbSeat === undefined) sbSeat = activePositions[0];
-      if (bbSeat === undefined) bbSeat = activePositions[1] !== undefined ? activePositions[1] : activePositions[0];
+      if (bbSeat === undefined) bbSeat = activePositions.find((id) => id !== sbSeat);
+      if (bbSeat === undefined) bbSeat = activePositions[0];
 
       // SB 投入
       const sbPost = Math.min(seats[sbSeat].stack, sbAmount);
@@ -298,7 +465,7 @@
       if (seats[sbSeat].stack <= 0) seats[sbSeat].allin = true;
       pot = roundBb(pot + sbPost);
 
-      // BB 投入
+      // BB 投入大盲
       const bbPost = Math.min(seats[bbSeat].stack, bbAmount);
       seats[bbSeat].stack = roundBb(seats[bbSeat].stack - bbPost);
       seats[bbSeat].currentBet = bbPost;
@@ -306,13 +473,23 @@
       if (seats[bbSeat].stack <= 0) seats[bbSeat].allin = true;
       pot = roundBb(pot + bbPost);
 
+      // MTT BB Ante（死錢直接進主池，不計入 currentBet / totalInvested）
+      if (anteAmount > 0 && seats[bbSeat].stack > 0) {
+        const antePost = Math.min(seats[bbSeat].stack, anteAmount);
+        seats[bbSeat].stack = roundBb(seats[bbSeat].stack - antePost);
+        seats[bbSeat].antePosted = antePost;
+        deadPot = roundBb(deadPot + antePost);
+        pot = roundBb(pot + antePost);
+        if (seats[bbSeat].stack <= 0) seats[bbSeat].allin = true;
+      }
+
       currentBet = bbAmount;
       minRaiseIncrement = bbAmount;
       minRaiseTo = roundBb(currentBet + minRaiseIncrement);
 
       // 翻前起始行動位：BB 之後的下一位（6人桌為 UTG；單挑時 BTN 先動）
       actionSeat = nextActiveSeat(bbSeat);
-      if (activePositions.length === 2) {
+      if (activePositions.length === 2 && !seats[sbSeat].allin && seats[sbSeat].stack > 0) {
         actionSeat = sbSeat; // 單挑翻前 BTN/SB 先動
       }
 
@@ -324,12 +501,16 @@
       totalTableChips = sumChips;
 
       // 初始化牌局紀錄
+      const mttSnap = mode === 'mtt' ? getMttStatus() : null;
       currentHandRecord = {
         handId: 'hand-' + Date.now() + '-' + handNumber,
         handNumber: handNumber,
         timestamp: Date.now(),
+        gameMode: mode,
+        anteBb: deadPot,
+        mttMeta: mttSnap,
         dealerSeat: dealerSeat,
-        startingStacks: seats.map((s) => s.stack + s.totalInvested),
+        startingStacks: seats.map((s) => roundBb(s.stack + s.totalInvested + (s.antePosted || 0))),
         seatPersonas: seats.map((s) => s.persona),
         seatNames: seats.map((s) => s.name),
         holeCards: seats.map((s) => s.holeCards ? s.holeCards.slice() : []),
@@ -343,6 +524,11 @@
       };
 
       assertChipConservation();
+
+      // 極端情況：下盲／Ante 後無人可再行動（例如雙短碼直接被迫 All-in）
+      if (actionSeat === -1 || (countCanAct() <= 1 && seats[bbSeat].allin && activePositions.length === 2 && seats[sbSeat].currentBet >= seats[bbSeat].currentBet)) {
+        if (actionSeat === -1) advanceStreet();
+      }
       return currentHandRecord;
     }
 
@@ -550,6 +736,7 @@
 
     /** 推進到下一街（Flop → Turn → River → Showdown） */
     function advanceStreet() {
+      if (street === 'ended' || street === 'showdown') return;
       resetBetsForStreet();
 
       if (street === 'preflop') {
@@ -572,14 +759,14 @@
 
       if (currentHandRecord) currentHandRecord.board = board.slice();
 
-      // 若所有仍未蓋牌的玩家都已 All-in，或只剩 1 人未 All-in（無人能加注），自動開完後面的牌
+      // 若所有仍未蓋牌的玩家都已 All-in，或只剩 1 人未 All-in（無人能加注），直接補發完公共牌進攤牌（無遞迴）
       if (countCanAct() <= 1) {
-        while (street !== 'river' && street !== 'showdown') {
-          advanceStreet();
+        while (board.length < 5 && deck.length > 0) {
+          board.push(deck.pop());
         }
-        if (street === 'river') {
-          advanceStreet(); // 進入 showdown
-        }
+        if (currentHandRecord) currentHandRecord.board = board.slice();
+        street = 'showdown';
+        resolveShowdown();
         return;
       }
 
@@ -615,8 +802,9 @@
           currentHandRecord.netProfit[i] = roundBb(s.stack - starting);
         }
       }
-      // 動態上頭 (Tilt) 更新
+      // 動態上頭 (Tilt) 更新與 MTT 淘汰結算
       updateAITilts();
+      updateMttEliminations();
       assertChipConservation();
     }
 
@@ -664,13 +852,15 @@
 
         if (potWinners.length > 0) {
           const splitAmount = roundBb(p.amount / potWinners.length);
+          const oddChip = roundBb(p.amount - splitAmount * potWinners.length);
           for (let w = 0; w < potWinners.length; w++) {
             const wSeat = seats[potWinners[w]];
-            wSeat.stack = roundBb(wSeat.stack + splitAmount);
+            const share = w === 0 ? roundBb(splitAmount + oddChip) : splitAmount;
+            wSeat.stack = roundBb(wSeat.stack + share);
             winnersSummary.push({
               seat: wSeat.id,
               name: wSeat.name,
-              amount: splitAmount,
+              amount: share,
               potIndex: pIdx,
               handDesc: results[wSeat.id] ? results[wSeat.id].desc : '',
               bestFive: results[wSeat.id] ? results[wSeat.id].five : null,
@@ -692,8 +882,9 @@
         }
       }
 
-      // 動態上頭 (Tilt) 更新
+      // 動態上頭 (Tilt) 更新與 MTT 淘汰結算
       updateAITilts();
+      updateMttEliminations();
       assertChipConservation();
     }
 
@@ -724,7 +915,13 @@
     /** 建立可序列化的完整牌桌快照（供覆盤室重打） */
     function cloneTableState() {
       return {
+        mode,
         stackMode,
+        mttStage,
+        mttLevel,
+        mttLevelHands,
+        mttFinished,
+        deadPot,
         dealerSeat,
         street,
         board: board.slice(),
@@ -752,10 +949,13 @@
           stack: s.stack,
           currentBet: s.currentBet,
           totalInvested: s.totalInvested,
+          antePosted: s.antePosted || 0,
           holeCards: s.holeCards.slice(),
           folded: s.folded,
           allin: s.allin,
           sittingOut: s.sittingOut,
+          eliminated: !!s.eliminated,
+          finishPlace: s.finishPlace || 0,
           position: s.position,
           tilt: s.tilt,
           timingTell: s.timingTell,
@@ -771,6 +971,10 @@
     /** 從快照還原牌桌狀態（供覆盤室重打） */
     function restoreTableState(snap) {
       if (!snap) return;
+      if (snap.mttLevel != null) mttLevel = snap.mttLevel;
+      if (snap.mttLevelHands != null) mttLevelHands = snap.mttLevelHands;
+      if (snap.mttFinished != null) mttFinished = !!snap.mttFinished;
+      deadPot = snap.deadPot || 0.0;
       dealerSeat = snap.dealerSeat;
       street = snap.street;
       board = (snap.board || []).slice();
@@ -802,8 +1006,9 @@
       assertChipConservation();
     }
 
-    /** 補滿 Hero 籌碼至 100bb */
+    /** 補滿 Hero 籌碼至 100bb（MTT 錦標賽模式禁止補碼） */
     function rebuyHero() {
+      if (mode === 'mtt') return 0;
       if (seats[0] && seats[0].stack < 100.0) {
         const added = roundBb(100.0 - seats[0].stack);
         seats[0].stack = 100.0;
@@ -815,6 +1020,9 @@
 
     return {
       seats,
+      get mode() { return mode; },
+      get anteAmount() { return anteAmount; },
+      get deadPot() { return deadPot; },
       get dealerSeat() { return dealerSeat; },
       get street() { return street; },
       get board() { return board; },
@@ -831,6 +1039,7 @@
       get openerPos() { return openerPos; },
       get threeBettorPos() { return threeBettorPos; },
       get fourBettorPos() { return fourBettorPos; },
+      getMttStatus,
       startHand,
       getLegalActions,
       applyAction,

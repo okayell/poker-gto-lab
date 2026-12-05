@@ -897,8 +897,11 @@
   // ---------------------------------------------------------------------------
   const SCENARIOS = {};
   const SCENARIO_LIST = [];
+  const MTT_SCENARIO_LIST = [];
 
-  function expandScenario(sc) {
+  function expandScenario(sc, targetList) {
+    if (!sc.format) sc.format = 'cash';
+    if (!sc.stackBb) sc.stackBb = 100;
     const hiMap = GTO.parseRange(sc.hi || '');
     const hiMixMap = GTO.parseRange(sc.hiMix || '');
     const callMap = GTO.parseRange(sc.call || '');
@@ -930,11 +933,6 @@
       }
 
       const f = Math.max(0, +(1 - p - c).toFixed(2));
-      // 簡易模式（純策略）：
-      // 若 p >= 0.5 且 p >= c → primaryAction
-      // 否則若 c >= 0.5 → 'call'
-      // 但為了讓簡易表清楚區分，若 p == 0.5 && c == 0（純混合進攻/棄牌），在簡易模式中：
-      // 對子、同花 A、同花連張與高同花牌歸入進攻，最邊緣的非同花混合牌歸入棄牌或保留高辨識度。
       let simple = 'fold';
       if (p > 0.5) simple = sc.primaryAction;
       else if (c > 0.5) simple = 'call';
@@ -947,17 +945,10 @@
 
     sc.cells = cells;
     SCENARIOS[sc.id] = sc;
-    SCENARIO_LIST.push(sc);
+    (targetList || SCENARIO_LIST).push(sc);
   }
 
-  RAW_SCENARIOS.forEach(expandScenario);
-
-  // 標記 vs3bet / vs4bet 中哪些手牌在原本的 baseScenario 範圍內，並確保不在原本範圍的手牌為 fold
-  // 注意：只有 base 的「主要進攻動作」才會走到下一個節點——
-  //   vs3bet 的 base 是 RFI（開池）；vs4bet 的 base 是 vsrfi，但只有「3-Bet」過的手牌才會面對 4-Bet，
-  //   原本只跟注（Call）的手牌不可能出現在 4-Bet 底池中。
-  // baseW[h] = 該手牌在 base 中的進攻頻率（0 / 0.5 / 1），用來加權計算真實組合數。
-  for (const sc of SCENARIO_LIST) {
+  function finalizeScenario(sc) {
     sc.baseW = null;
     if (sc.baseScenario && SCENARIOS[sc.baseScenario]) {
       const base = SCENARIOS[sc.baseScenario];
@@ -975,7 +966,6 @@
         }
       }
     }
-    // 統計組合數與百分比，並預先快取每格 CSS 類別與混合漸層背景（切換範圍時 O(169) 原地更新零重算）
     const pAct = sc.primaryAction;
     const pCol = 'var(--act-' + pAct + ')';
     let pCombos = 0, cCombos = 0, baseCombos = 0;
@@ -1022,6 +1012,26 @@
       foldPctBase: Math.max(0, 1 - (pCombos + cCombos) / (baseCombos || GTO.TOTAL_COMBOS)),
     };
   }
+
+  function registerScenarios(rawList, format) {
+    const targetList = format === 'mtt' ? MTT_SCENARIO_LIST : SCENARIO_LIST;
+    const added = [];
+    rawList.forEach((sc) => {
+      if (format) sc.format = format;
+      expandScenario(sc, targetList);
+      added.push(sc);
+    });
+    added.forEach(finalizeScenario);
+    return added;
+  }
+
+  function getScenarioList(mode) {
+    if (mode === 'mtt') return MTT_SCENARIO_LIST;
+    if (mode === 'all') return SCENARIO_LIST.concat(MTT_SCENARIO_LIST);
+    return SCENARIO_LIST;
+  }
+
+  registerScenarios(RAW_SCENARIOS, 'cash');
 
   // ---------------------------------------------------------------------------
   // 查詢與解說產生器
@@ -1103,6 +1113,17 @@
         parts.push('非同花百老匯具備高牌阻擋效應，但因缺乏同花潛力，翻後可玩性低於同花版本；若踢腳落後（如面對前位強範圍時的 AJo/KQo）容易被壓制（Dominated）。');
       } else {
         parts.push('非同花牌有 12 組組合，若過度納入範圍會讓你的頻率瞬間過寬，且翻後沒位置時權益實現率（EQR）極差。');
+      }
+    }
+
+    // 3. MTT 錦標賽（含 BB Ante）專屬補充
+    if (sc.format === 'mtt') {
+      if (sc.stackBb <= 15) {
+        parts.push('【MTT ' + sc.stackBb + 'bb 含前注提醒】短碼含 1bb BB Ante 時，底池死錢高達 2.5bb，搶下盲注與前注即可讓籌碼直接增長 ' + Math.round((2.5 / sc.stackBb) * 100) + '%；因此高牌阻擋牌（Ax/Kx）與對子的純攤牌勝率比低同花連張更有價值。');
+      } else if (sc.stackBb <= 25) {
+        parts.push('【MTT ' + sc.stackBb + 'bb 含前注提醒】中短碼階段開池尺度縮小至 2bb，後位與盲位具備極高 Re-shove（3-Bet 全下）棄牌率，開池時必須先想好面對 20bb 全下的跟注計畫。');
+      } else {
+        parts.push('【MTT ' + sc.stackBb + 'bb 含前注提醒】有 1bb BB Ante 時底池賠率優於無前注現金桌，前位開池略寬、大盲面對 2–2.2bb 開池的防守頻率會比現金桌明顯更寬。');
       }
     }
 
@@ -1246,6 +1267,9 @@
   Object.assign(GTO, {
     SCENARIOS,
     SCENARIO_LIST,
+    MTT_SCENARIO_LIST,
+    registerScenarios,
+    getScenarioList,
     getScenario,
     evaluateHandDecision,
     explainHand,

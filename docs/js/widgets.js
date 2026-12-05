@@ -684,6 +684,14 @@
     el.querySelectorAll('.pcs-grid-slot').forEach((slot) => GTO.renderGrid(slot, slot.getAttribute('data-sc'), { compact: true, simple: true }));
   }
 
+  function wIcmCalculator(el) {
+    if (GTO.ICM && GTO.ICM.renderCalculator) {
+      GTO.ICM.renderCalculator(el, { preset: el.getAttribute('data-preset') || 'classic_503020' });
+    } else {
+      el.innerHTML = '<div class="w-card muted">（ICM 計算器模組未載入）</div>';
+    }
+  }
+
   // ===========================================================================
   // 註冊與 hydrate
   // ===========================================================================
@@ -698,6 +706,7 @@
     'pot-odds-mini': wPotOddsMini,
     'bet-size-table': wBetSizeTable,
     'preflop-cheatsheet': wPreflopCheatsheet,
+    'icm-calculator': wIcmCalculator,
   };
   function hydrateWidgets(root) {
     (root || document).querySelectorAll('.widget[data-widget]:not([data-done])').forEach((el) => {

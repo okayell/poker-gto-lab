@@ -36,6 +36,7 @@
       return Object.assign({
         preset: 'mixed',
         stackMode: 'realistic',
+        mttStage: 'standard',
         showHud: true,
         useTimer: false,
         coachHint: false,
@@ -43,7 +44,7 @@
         autoRebuy: false,
       }, raw ? JSON.parse(raw) : {});
     } catch (_) {
-      return { preset: 'mixed', stackMode: 'realistic', showHud: true, useTimer: false, coachHint: false, autoSkipFolded: false, autoRebuy: false };
+      return { preset: 'mixed', stackMode: 'realistic', mttStage: 'standard', showHud: true, useTimer: false, coachHint: false, autoSkipFolded: false, autoRebuy: false };
     }
   }
 
@@ -229,12 +230,19 @@
       }
     }
 
-    if (!table || retryMode) {
-      table = GTO.TableEngine.createTable({ stackMode: settings.stackMode });
+    const activeMode = GTO.getGameMode ? GTO.getGameMode() : 'cash';
+
+    if (!table || retryMode || table.mode !== activeMode) {
+      const retryGameMode = (retryMode && currentRetryInfo && currentRetryInfo.hand && currentRetryInfo.hand.gameMode === 'mtt') ? 'mtt' : activeMode;
+      table = GTO.TableEngine.createTable({
+        mode: retryGameMode,
+        stackMode: settings.stackMode,
+        mttStage: settings.mttStage || 'standard',
+      });
       if (retryMode && currentRetryInfo && currentRetryInfo.decision.tableSnapshot) {
         table.restoreTableState(currentRetryInfo.decision.tableSnapshot);
       } else {
-        GTO.AIPersonas.populateTableRoster(table, settings.preset, settings.stackMode);
+        GTO.AIPersonas.populateTableRoster(table, settings.preset === 'custom' ? 'mixed' : settings.preset, settings.stackMode);
         table.startHand();
       }
     }
@@ -255,6 +263,7 @@
     const hands = loadSavedHands();
     const reviewCount = hands.filter((h) => h.hasMistake).length;
     const presetMeta = GTO.AIPersonas.ECOLOGY_PRESETS[settings.preset] || { title: '自訂座位' };
+    const isMtt = !!(table && table.mode === 'mtt');
 
     const initialSeatsHtml = [];
     for (let i = 0; i < 6; i++) {
@@ -266,15 +275,18 @@
     }
 
     root.innerHTML =
-      '<div class="arena-wrap no-terms no-en">' +
+      '<div class="arena-wrap no-terms no-en' + (isMtt ? ' is-mtt-arena' : '') + '">' +
         // 頂部控制與狀態列（手機版可收合，確保第一屏同時看到全桌＋下注按鈕）
         '<div class="arena-topbar card" id="arenaTopbar">' +
           '<div class="at-main-row">' +
-            '<span class="at-brand">♠️ 6人實戰桌</span>' +
+            '<span class="at-brand">' + (isMtt ? '🏆 6人錦標賽' : '♠️ 6人實戰桌') + '</span>' +
+            (GTO.modeSwitchHtml ? GTO.modeSwitchHtml(isMtt ? 'mtt' : 'cash', { compact: true, cashLabel: '💵 現金桌', mttLabel: '🏆 錦標賽 MTT' }) : '') +
             '<span class="at-mob-preset" id="arenaMobPreset">' + GTO.esc(presetMeta.title) + '</span>' +
             '<div class="at-right">' +
               '<button type="button" class="btn-xs at-settings-toggle" id="arenaSettingsToggle" aria-expanded="false" title="展開／收合牌桌設定">⚙️ 設定</button>' +
-              '<button type="button" class="btn-xs" id="arenaRebuyBtn" title="補滿 100bb">💰 <span class="at-btn-lbl">補滿100bb</span><span class="at-btn-short">補滿</span></button>' +
+              (isMtt
+                ? '<button type="button" class="btn-xs" id="arenaRestartMttBtn" title="重新開一場 6 人錦標賽">🔄 <span class="at-btn-lbl">重新開賽</span><span class="at-btn-short">重開</span></button>'
+                : '<button type="button" class="btn-xs" id="arenaRebuyBtn" title="補滿 100bb">💰 <span class="at-btn-lbl">補滿100bb</span><span class="at-btn-short">補滿</span></button>') +
               '<a class="btn-xs primary" href="#/replay" id="arenaReplayBtn">📜 <span class="at-btn-lbl">前往覆盤</span><span class="at-btn-short">覆盤</span>' + (reviewCount > 0 ? ' <span class="arena-cnt-badge">' + reviewCount + '</span>' : '') + '</a>' +
               '<button type="button" class="btn-xs" id="arenaSummaryBtn" title="本場結算">🚪 <span class="at-btn-lbl">本場結算</span><span class="at-btn-short">結算</span></button>' +
             '</div>' +
@@ -288,10 +300,17 @@
                 }).join('') +
                 '<option value="custom" ' + (settings.preset === 'custom' ? 'selected' : '') + '>⚙️ 自訂座位配置</option>' +
               '</select>' +
-              '<select id="arenaStackSel" class="inp sm-inp" title="籌碼模式">' +
-                '<option value="realistic" ' + (settings.stackMode === 'realistic' ? 'selected' : '') + '>擬真混編籌碼 (40-150bb)</option>' +
-                '<option value="100bb" ' + (settings.stackMode === '100bb' ? 'selected' : '') + '>全員標準 100bb</option>' +
-              '</select>' +
+              (isMtt
+                ? '<select id="arenaMttStageSel" class="inp sm-inp" title="錦標賽開場階段">' +
+                    '<option value="standard" ' + ((settings.mttStage || 'standard') === 'standard' ? 'selected' : '') + '>🏆 6人標準賽 (25bb 起)</option>' +
+                    '<option value="turbo" ' + (settings.mttStage === 'turbo' ? 'selected' : '') + '>⚡ 6人加速賽 (15bb 短碼)</option>' +
+                    '<option value="deep" ' + (settings.mttStage === 'deep' ? 'selected' : '') + '>💎 6人深碼賽 (40bb 前期)</option>' +
+                    '<option value="bubble" ' + (settings.mttStage === 'bubble' ? 'selected' : '') + '>🫧 3人泡沫期實戰 (搶2獎)</option>' +
+                  '</select>'
+                : '<select id="arenaStackSel" class="inp sm-inp" title="籌碼模式">' +
+                    '<option value="realistic" ' + (settings.stackMode === 'realistic' ? 'selected' : '') + '>擬真混編籌碼 (40-150bb)</option>' +
+                    '<option value="100bb" ' + (settings.stackMode === '100bb' ? 'selected' : '') + '>全員標準 100bb</option>' +
+                  '</select>') +
               '<button type="button" class="btn-xs" id="arenaCustomSeatBtn" title="自訂 5 位 AI 性格與籌碼">⚙️ 座位配置</button>' +
             '</div>' +
             '<div class="at-toggles">' +
@@ -302,6 +321,9 @@
             '</div>' +
           '</div>' +
         '</div>' +
+
+        // MTT 錦標賽即時狀態條（盲注等級、Ante、剩餘人數、泡沫提示與即時 ICM 權益）
+        (isMtt ? '<div class="arena-mtt-hud card" id="arenaMttHud"></div>' : '') +
 
         (retryMode ?
           '<div class="arena-retry-banner card">' +
@@ -395,13 +417,43 @@
     const mobPreset = root.querySelector('#arenaMobPreset');
     const selPreset = root.querySelector('#arenaPresetSel');
     const selStack = root.querySelector('#arenaStackSel');
+    const selMttStage = root.querySelector('#arenaMttStageSel');
     const chkHud = root.querySelector('#arenaHudChk');
     const chkTimer = root.querySelector('#arenaTimerChk');
     const chkHint = root.querySelector('#arenaHintChk');
     const chkAutoSkip = root.querySelector('#arenaAutoSkipChk');
     const btnRebuy = root.querySelector('#arenaRebuyBtn');
+    const btnRestartMtt = root.querySelector('#arenaRestartMttBtn');
     const btnSummary = root.querySelector('#arenaSummaryBtn');
     const btnCustomSeat = root.querySelector('#arenaCustomSeatBtn');
+
+    if (topbar) {
+      topbar.addEventListener('click', (e) => {
+        const mb = e.target.closest('[data-gmode]');
+        if (!mb) return;
+        const nextMode = mb.getAttribute('data-gmode');
+        if (GTO.setGameMode) GTO.setGameMode(nextMode);
+        table = null;
+        renderPlayPage(root);
+      });
+    }
+
+    if (selMttStage) {
+      selMttStage.addEventListener('change', () => {
+        settings.mttStage = selMttStage.value;
+        saveSettings(settings);
+        table = null;
+        renderPlayPage(root);
+      });
+    }
+
+    if (btnRestartMtt) {
+      btnRestartMtt.addEventListener('click', () => {
+        table = null;
+        renderPlayPage(root);
+        GTO.toast('🏆 已開啟全新 6 人錦標賽！', 'ok');
+      });
+    }
 
     if (toggleBtn && topbar) {
       toggleBtn.addEventListener('click', () => {
@@ -655,6 +707,8 @@
 
     // 儲存決策快照
     const snap = {
+      gameMode: table.mode || 'cash',
+      mttMeta: table.getMttStatus ? table.getMttStatus() : null,
       street: table.street,
       pot: table.pot,
       toCall: toCall,
@@ -832,7 +886,31 @@
       location.hash = '#/play';
       return;
     }
-    // 檢查 Hero 是否破產
+    if (table.mode === 'mtt') {
+      const mtt = table.getMttStatus ? table.getMttStatus() : null;
+      if (mtt && mtt.finished) {
+        showMttFinishModal(mtt);
+        return;
+      }
+      const rec = table.startHand();
+      if (!rec) {
+        showMttFinishModal(table.getMttStatus());
+        return;
+      }
+      const after = table.getMttStatus();
+      if (after && after.levelJustIncreased) {
+        GTO.toast('⬆️ 盲注升級至 Lv.' + after.level + '（' + after.sbChips + '/' + after.bbChips + ' · BB Ante ' + after.bbChips + '）', 'ok');
+      }
+      prevTurnSig = '';
+      prevHintSig = '';
+      updateTableView();
+      if (table.actionSeat > 0 && table.street !== 'ended') scheduleAiTurn();
+      else if (table.actionSeat === 0 && table.street !== 'ended') startCountdown();
+      else if (table.street === 'ended') onHandFinished();
+      return;
+    }
+
+    // 現金桌：檢查 Hero 是否破產
     if (table.seats[0].stack <= 0.1) {
       table.rebuyHero();
       GTO.toast('已為你自動補滿 100bb 繼續實戰！', 'ok');
@@ -862,6 +940,68 @@
     else if (table.actionSeat === 0) startCountdown();
   }
 
+  function showMttFinishModal(mtt) {
+    const wrap = document.getElementById('customSeatModalWrap');
+    if (!wrap || !mtt) return;
+    const isChamp = mtt.heroPlace === 1;
+    const isItm = mtt.heroPrize > 0;
+    const emoji = isChamp ? '🏆' : isItm ? '🥈' : '💀';
+    const title = isChamp ? '恭喜奪冠！6 人錦標賽第 1 名！' : isItm ? '闖進獎金圈！獲得第 ' + mtt.heroPlace + ' 名' : '止步第 ' + mtt.heroPlace + ' 名（未進獎金圈）';
+    const sub = isItm
+      ? '本場贏得獎金 $' + mtt.heroPrize + '（總獎池 $1,000 · 共打了 ' + table.handNumber + ' 手，升至 Lv.' + mtt.level + '）'
+      : '本場共打了 ' + table.handNumber + ' 手（止步 Lv.' + mtt.level + '）。馬上進覆盤室檢查你的關鍵短碼與 ICM 決策！';
+
+    wrap.innerHTML =
+      '<div class="arena-modal-backdrop" id="mttFinishBackdrop">' +
+        '<div class="arena-modal card mtt-finish-modal">' +
+          '<div class="mfm-ic">' + emoji + '</div>' +
+          '<h3>' + GTO.esc(title) + '</h3>' +
+          '<p class="muted">' + GTO.esc(sub) + '</p>' +
+          '<div class="mfm-actions">' +
+            '<button type="button" class="btn primary" id="mfmPlayAgainBtn">🔄 再打一場 6 人錦標賽</button>' +
+            '<button type="button" class="btn" id="mfmBubbleBtn">🫧 直接練 3 人泡沫期</button>' +
+            '<a class="btn" href="#/replay">📜 進入雙軌覆盤室</a>' +
+          '</div>' +
+        '</div>' +
+      '</div>';
+
+    const close = () => { wrap.innerHTML = ''; };
+    wrap.querySelector('#mttFinishBackdrop').addEventListener('click', (e) => {
+      if (e.target.id === 'mttFinishBackdrop') close();
+    });
+    wrap.querySelector('#mfmPlayAgainBtn').addEventListener('click', () => {
+      close();
+      const appMain = document.getElementById('appMain');
+      table = null;
+      if (appMain) renderPlayPage(appMain);
+    });
+    wrap.querySelector('#mfmBubbleBtn').addEventListener('click', () => {
+      close();
+      settings.mttStage = 'bubble';
+      saveSettings(settings);
+      const appMain = document.getElementById('appMain');
+      table = null;
+      if (appMain) renderPlayPage(appMain);
+    });
+  }
+
+  function updateMttHudBanner() {
+    const hud = document.getElementById('arenaMttHud');
+    if (!hud || !table || table.mode !== 'mtt' || !table.getMttStatus) return;
+    const m = table.getMttStatus();
+    hud.classList.toggle('is-bubble', !!m.isBubble);
+    hud.innerHTML =
+      '<div class="amh-row">' +
+        '<span class="amh-pill lv">🏆 Lv.' + m.level + ' · 盲注 ' + m.sbChips + '/' + m.bbChips + ' (Ante ' + m.bbChips + ')</span>' +
+        (m.handsUntilNextLevel > 0 ? '<span class="amh-pill">⏳ 剩 ' + m.handsUntilNextLevel + ' 手升盲</span>' : '<span class="amh-pill">🔥 最高盲注</span>') +
+        '<span class="amh-pill">👥 剩 ' + m.aliveCount + ' / 6 人</span>' +
+        '<span class="amh-pill">🏅 排名 #' + m.heroRank + '</span>' +
+        '<span class="amh-pill icm" title="依 Malmuth–Harville 模型即時換算你的籌碼獎金價值">🧮 ICM 權益 <strong>$' + m.heroIcmEquity.toFixed(0) + '</strong> (' + m.heroIcmPct.toFixed(1) + '%)</span>' +
+        '<span class="amh-pill pay">💰 前 2 名給獎 $650 / $350</span>' +
+      '</div>' +
+      (m.isBubble ? '<div class="amh-bubble-alert">🫧 <strong>泡沫期 BUBBLE！</strong>剩 3 人搶 2 個獎金席位，第 3 名 $0——中碼面對大碼全下時 Bubble Factor 極高，務必收緊邊緣牌！</div>' : '');
+  }
+
   /** 差量更新牌桌 DOM 畫面（僅異動變更節點，完全不閃爍） */
   function updateTableView() {
     const potValEl = document.getElementById('arenaPotVal');
@@ -870,6 +1010,7 @@
     const seatsEl = document.getElementById('arenaSeats');
 
     if (!potValEl || !boardEl || !seatsEl || !table) return;
+    updateMttHudBanner();
 
     // 1. 街道標籤（僅變更時寫入）
     const streetZh = {
@@ -950,7 +1091,7 @@
       const threeB = (vpip >= 0) ? Math.round((s.stats.threeBetHands / Math.max(1, s.stats.hands)) * 100) : -1;
 
       const sig = [
-        isTurn ? 1 : 0, s.folded ? 1 : 0, s.allin ? 1 : 0, isD ? 1 : 0,
+        isTurn ? 1 : 0, s.folded ? 1 : 0, s.allin ? 1 : 0, s.eliminated ? 1 : 0, s.finishPlace || 0, isD ? 1 : 0,
         pos, s.name, tagKey, customNote.note || '', s.stack,
         s.lastAction || '', s.timingTell || '', s.currentBet,
         cardsKey, vpip, pfr, threeB, s.stats.hands
@@ -964,10 +1105,19 @@
         'seat-' + idx,
         isHero ? 'hero-seat is-hero' : 'ai-seat',
         isTurn ? 'active-turn is-active' : '',
-        s.folded ? 'folded is-folded' : '',
+        s.eliminated ? 'eliminated is-folded' : (s.folded ? 'folded is-folded' : ''),
         s.allin ? 'allin' : '',
       ].filter(Boolean).join(' ');
       if (node.className !== cls) node.className = cls;
+
+      if (s.eliminated) {
+        node.innerHTML =
+          '<div class="arena-seat-badge eliminated-badge">' +
+            '<div class="asb-top"><span class="asb-name">' + GTO.esc(s.name) + '</span></div>' +
+            '<div class="asb-stack">💀 第 ' + (s.finishPlace || '?') + ' 名淘汰</div>' +
+          '</div>';
+        continue;
+      }
 
       const tagObj = GTO.AIPersonas.USER_TAGS.find((t) => t.key === tagKey) || GTO.AIPersonas.USER_TAGS[0];
       let cardsHtml = '';
@@ -1023,10 +1173,17 @@
     aabFastForward.style.display = 'none';
     aabEnded.style.display = 'none';
 
-    if (isEnded) {
+      if (isEnded) {
       aabEnded.style.display = 'flex';
       const resultText = document.getElementById('aabResultText');
       const btnStarHand = document.getElementById('btnStarHand');
+      const btnNextHand = document.getElementById('btnNextHand');
+      const mtt = (table.mode === 'mtt' && table.getMttStatus) ? table.getMttStatus() : null;
+      if (btnNextHand) {
+        btnNextHand.textContent = (mtt && mtt.finished)
+          ? (mtt.heroPlace === 1 ? '🏆 查看奪冠結算' : '📊 查看錦標賽名次')
+          : '▶ 下一手 (Space)';
+      }
       const rec = table.currentHandRecord;
       if (btnStarHand && rec) {
         btnStarHand.textContent = rec.starred ? '⭐ 已收藏本手' : '☆ 收藏本手';
@@ -1104,7 +1261,8 @@
       // 建議起始加注尺度
       let defaultTo = minTo;
       if (table.street === 'preflop') {
-        defaultTo = isBet ? 2.5 : GTO.TableEngine.roundBb(table.currentBet * 3.0);
+        const stdOpen = table.mode === 'mtt' ? 2.1 : 2.5;
+        defaultTo = isBet ? stdOpen : GTO.TableEngine.roundBb(table.currentBet * 3.0);
       } else {
         defaultTo = isBet ? GTO.TableEngine.roundBb(table.pot * 0.33) : GTO.TableEngine.roundBb(table.currentBet * 2.5);
       }
@@ -1121,9 +1279,15 @@
         const quicks = [];
         if (table.street === 'preflop') {
           if (isBet) {
-            quicks.push({ label: '2.5bb 標準', val: 2.5 });
-            quicks.push({ label: '3.0bb 加大', val: 3.0 });
-            quicks.push({ label: '4.0bb 隔離', val: 4.0 });
+            if (table.mode === 'mtt') {
+              quicks.push({ label: '2.0bb 最小開', val: 2.0 });
+              quicks.push({ label: '2.2bb 含Ante', val: 2.2 });
+              quicks.push({ label: '2.5bb 加大', val: 2.5 });
+            } else {
+              quicks.push({ label: '2.5bb 標準', val: 2.5 });
+              quicks.push({ label: '3.0bb 加大', val: 3.0 });
+              quicks.push({ label: '4.0bb 隔離', val: 4.0 });
+            }
           } else {
             quicks.push({ label: '2.5x 小加', val: GTO.TableEngine.roundBb(table.currentBet * 2.5) });
             quicks.push({ label: '3.0x 標準3B', val: GTO.TableEngine.roundBb(table.currentBet * 3.0) });

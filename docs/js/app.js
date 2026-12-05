@@ -184,23 +184,24 @@
     }).join('<span class="path-arrow">›</span>');
 
     const quick = [
-      ['🃏', '6 人 AI 實戰桌', '擬真 6 席對戰，即時 HUD 與個性 AI', '#/play'],
-      ['📜', '牌局覆盤教練', '雙軌 GTO 與剝削解析，漏洞雷達', '#/replay'],
-      ['📊', '翻前範圍表', '40 組 6-Max 範圍矩陣', '#/ranges'],
+      ['🃏', '6 人 AI 實戰桌', '現金桌 ＆ 🏆 MTT 錦標賽雙模式（含 Ante・升盲・泡沫 ICM）', '#/play'],
+      ['📜', '牌局覆盤教練', '雙軌 GTO 與剝削解析，短碼 / ICM 提示', '#/replay'],
+      ['📊', '翻前範圍表', '現金桌 40 組 ＋ MTT 含 Ante 34 組範圍矩陣', '#/ranges'],
+      ['💥', 'MTT 推擠 ＆ ICM 特訓', '10–40bb Push/Fold 與氣泡係數實戰刷題', '#/quiz/mtt_pushfold'],
       ['🏆', '牌型大小', '10 種牌型一張圖看懂', '#/learn/hand-rankings'],
-      ['🎬', '一手牌怎麼打', '逐步動畫從發牌到攤牌', '#/learn/hand-flow'],
       ['📋', '速查表', '牌型、Outs、MDF 一頁搞定', '#/wiki/cheatsheet'],
     ].filter((q) => !q[3].startsWith('#/learn/') || ui.getLesson(q[3].split('/')[2]));
 
     const todayPlan = GTO.todayPlanDay ? GTO.todayPlanDay() : null;
-    const drillPick = ['showdown', 'outs', 'preflop'].map((id) => (GTO.QUIZ_MODES || []).find((m) => m.id === id)).filter(Boolean);
+    const drillPick = ['showdown', 'preflop', 'mtt_pushfold', 'mtt_icm'].map((id) => (GTO.QUIZ_MODES || []).find((m) => m.id === id)).filter(Boolean);
+    const totalRangesN = (GTO.getScenarioList ? GTO.getScenarioList('all').length : (GTO.SCENARIO_LIST || []).length);
 
     root.innerHTML =
       '<section class="home-hero">' +
         '<div class="hh-main">' +
-          '<span class="hero-badge">♠ 免費 · 繁體中文 · 從零學到 GTO</span>' +
+          '<span class="hero-badge">♠ 免費 · 繁體中文 · 💵 現金桌 ＋ 🏆 MTT 錦標賽雙模式</span>' +
           '<h1>學會德州撲克，<br>從這裡開始。</h1>' +
-          '<p class="hero-sub">' + lessonsN + ' 堂圖解課程、' + (GTO.QUIZ_MODES || []).length + ' 種無限隨機練習、40 張 6 人桌 GTO 範圍表與 ' + termsN + ' 個術語解釋。<br>完全新手也能一步一步學會，每天 15 分鐘就有感。</p>' +
+          '<p class="hero-sub">' + lessonsN + ' 堂圖解課程、' + (GTO.QUIZ_MODES || []).length + ' 種無限隨機練習、' + totalRangesN + ' 張 6 人桌 GTO 範圍表（含 100bb 現金桌 ＆ 10–40bb MTT 含 Ante）與 ' + termsN + ' 個術語解釋。<br>完全新手也能一步一步學會，每天 15 分鐘就有感。</p>' +
           '<div class="hero-ctas">' + heroCtas + '</div>' +
           '<div class="hero-meta"><span>🔍 按 <kbd>/</kbd> 搜尋任何術語</span><span>💾 進度自動儲存</span><span>📱 手機也能練</span></div>' +
         '</div>' +
@@ -244,7 +245,7 @@
   }
 
   // ===========================================================================
-  // 2. 翻前範圍表（三步驟選情境）
+  // 2. 翻前範圍表（支援 💵 現金桌 100bb 與 🏆 錦標賽 MTT 含 Ante 雙模式切換）
   // ===========================================================================
   const CAT_INFO = {
     rfi: { icon: '🚀', label: '開池', desc: '前面的人都棄牌，你要不要第一個加注？', heroLbl: '② 你的位置', villLbl: '' },
@@ -252,32 +253,69 @@
     vs3bet: { icon: '🛡️', label: '被 3-Bet', desc: '你開池後被再加注，要 4-Bet、跟注還是棄牌？', heroLbl: '② 你在哪開池？', villLbl: '③ 誰 3-Bet 你？' },
     vs4bet: { icon: '💥', label: '被 4-Bet', desc: '你 3-Bet 後被 4-Bet，要全下、跟注還是棄牌？', heroLbl: '② 你在哪 3-Bet？', villLbl: '③ 誰 4-Bet 你？' },
   };
-  const rangeState = { scId: 'rfi_utg', simple: true, compare: false, compareId: 'rfi_btn', hand: 'AKs' };
+  const rangeState = {
+    scId: 'rfi_utg',
+    cashScId: 'rfi_utg',
+    mttScId: 'mtt_10_push_btn',
+    simple: true,
+    compare: false,
+    compareId: 'rfi_btn',
+    hand: 'AKs',
+    showIcm: false,
+  };
   let lastTrackedRangeScId = '';
   let lastTrackedHandKey = '';
 
   function renderRangesPage(root, subScId) {
-    if (subScId && GTO.SCENARIOS[subScId]) rangeState.scId = subScId;
-    const list = GTO.SCENARIO_LIST;
+    if (subScId && GTO.SCENARIOS[subScId]) {
+      const targetSc = GTO.SCENARIOS[subScId];
+      const targetMode = targetSc.format === 'mtt' ? 'mtt' : 'cash';
+      if (GTO.getGameMode() !== targetMode) GTO.setGameMode(targetMode);
+      rangeState.scId = subScId;
+      if (targetMode === 'mtt') rangeState.mttScId = subScId;
+      else rangeState.cashScId = subScId;
+    }
+
+    const mode = GTO.getGameMode();
+    const cashList = GTO.getScenarioList ? GTO.getScenarioList('cash') : GTO.SCENARIO_LIST;
+    const mttList = GTO.getScenarioList ? GTO.getScenarioList('mtt') : [];
+    const list = (mode === 'mtt' && mttList.length) ? mttList : cashList;
+
+    // 確保目前 scId 屬於當前賽制
+    const curCheck = GTO.SCENARIOS[rangeState.scId];
+    if (!curCheck || (mode === 'mtt' && curCheck.format !== 'mtt') || (mode === 'cash' && curCheck.format === 'mtt')) {
+      rangeState.scId = mode === 'mtt' ? (GTO.SCENARIOS[rangeState.mttScId] ? rangeState.mttScId : (mttList[0] ? mttList[0].id : cashList[0].id))
+        : (GTO.SCENARIOS[rangeState.cashScId] ? rangeState.cashScId : cashList[0].id);
+    }
+
     const pct = (x) => (x * 100).toFixed(1) + '%';
 
     let wrap = root.querySelector('#rangePageWrap');
     if (!wrap) {
+      const cmpOptionsHtml =
+        '<optgroup label="💵 現金桌 100bb（40 組）">' +
+          cashList.map((s) => '<option value="' + s.id + '">' + esc(s.title) + '</option>').join('') +
+        '</optgroup>' +
+        (mttList.length ? '<optgroup label="🏆 錦標賽 MTT 含 Ante（' + mttList.length + ' 組）">' +
+          mttList.map((s) => '<option value="' + s.id + '">' + esc(s.title) + '</option>').join('') +
+        '</optgroup>' : '');
 
-    root.innerHTML =
+      root.innerHTML =
         '<div id="rangePageWrap">' +
           ui.pageHead({
             icon: '📊', title: '翻前範圍表',
-            sub: '6 人桌、100bb 的 GTO 簡化範圍。三步驟選好情境，就能看到每一手牌該怎麼打。',
+            sub: '6 人桌 GTO 翻前範圍矩陣：支援「現金桌 100bb 無前注」與「錦標賽 MTT 含 1bb BB Ante（10–40bb）」一鍵切換與跨賽制雙表對比。',
             actions:
               '<div class="seg big"><button type="button" data-simple="1">✨ 簡易版（好記）</button>' +
               '<button type="button" data-simple="0">♟️ GTO 混合頻率</button></div>' +
               '<button type="button" class="btn" id="cmpBtn"></button>',
           }) +
+          '<div class="mode-bar card" id="rangeModeBar"></div>' +
+          '<div class="card icm-drawer-card" id="rangeIcmDrawer" hidden></div>' +
           '<details class="help-box"><summary>❓ 第一次看範圍表？30 秒看懂</summary><div class="help-body">' +
             '<div><b>表格怎麼排</b><p>13×13 = 169 種起手牌。<b>對角線</b>是口袋對子（AA、KK…）；<b>右上半</b>是同花（s）；<b>左下半</b>是不同花（o）。越靠左上越強。</p></div>' +
-            '<div><b>顏色代表動作</b><p><span class="sw-dot act-raise"></span>紅＝加注 <span class="sw-dot act-3bet"></span>玫瑰＝3-Bet <span class="sw-dot act-4bet"></span>紫＝4-Bet <span class="sw-dot act-call"></span>綠＝跟注 <span class="sw-dot act-fold"></span>灰＝棄牌。</p></div>' +
-            '<div><b>兩種模式</b><p><b>簡易版</b>把混合頻率簡化成單一動作，適合背；<b>GTO 混合</b>用色條顯示 Solver 會用的頻率（例如一半加注、一半棄牌）。</p></div>' +
+            '<div><b>顏色代表動作</b><p><span class="sw-dot act-raise"></span>紅＝加注 <span class="sw-dot act-push"></span>琥珀＝Push 全下 <span class="sw-dot act-reshove"></span>橘紅＝Re-shove <span class="sw-dot act-3bet"></span>玫瑰＝3-Bet <span class="sw-dot act-4bet"></span>紫＝4-Bet <span class="sw-dot act-call"></span>綠＝跟注 <span class="sw-dot act-fold"></span>灰＝棄牌。</p></div>' +
+            '<div><b>現金桌 vs 錦標賽</b><p><b>現金桌 100bb</b> 無前注且有抽水，開池較緊；<b>錦標賽 MTT</b> 有 1bb BB Ante 且無每手抽水，BB 防守更寬，10–20bb 轉為 Push/Fold 與 Re-shove 主導。</p></div>' +
           '</div></details>' +
           '<div class="picker card" id="rangePicker"></div>' +
           '<div class="range-layout" id="rangeLayout">' +
@@ -288,7 +326,7 @@
               '<div class="embed-legend" id="embedLegend"></div>' +
             '</div>' +
             '<div class="card range-card" id="cmpCard" hidden>' +
-              '<div class="rc-head"><div><h2>對比</h2><select class="inp" id="cmpSel">' + list.map((s) => '<option value="' + s.id + '">' + esc(s.title) + '</option>').join('') + '</select></div></div>' +
+              '<div class="rc-head"><div><h2>對比（可跨現金／MTT）</h2><select class="inp" id="cmpSel">' + cmpOptionsHtml + '</select></div></div>' +
               '<div id="cmpGrid"></div>' +
             '</div>' +
             '<div class="card range-side">' +
@@ -300,6 +338,19 @@
       wrap = root.querySelector('#rangePageWrap');
 
       wrap.addEventListener('click', (e) => {
+        const gmodeBtn = e.target.closest('[data-gmode]');
+        if (gmodeBtn) {
+          const nextMode = gmodeBtn.getAttribute('data-gmode');
+          GTO.setGameMode(nextMode);
+          const nextId = nextMode === 'mtt' ? rangeState.mttScId : rangeState.cashScId;
+          location.hash = '#/ranges/' + nextId;
+          return;
+        }
+        if (e.target.closest('#toggleRangeIcmBtn')) {
+          rangeState.showIcm = !rangeState.showIcm;
+          renderRangesPage(root);
+          return;
+        }
         const simpleBtn = e.target.closest('[data-simple]');
         if (simpleBtn) {
           const nextSimple = simpleBtn.getAttribute('data-simple') === '1';
@@ -318,6 +369,13 @@
         }
         if (e.target.closest('#cmpBtn')) {
           rangeState.compare = !rangeState.compare;
+          if (rangeState.compare) {
+            const curSc = GTO.getScenario(rangeState.scId);
+            if (curSc.format === 'mtt' && rangeState.compareId === 'rfi_btn') {
+              rangeState.compareId = 'rfi_' + (curSc.hero || 'BTN').toLowerCase();
+              if (!GTO.SCENARIOS[rangeState.compareId]) rangeState.compareId = 'rfi_btn';
+            }
+          }
           if (GTO.Monetize && GTO.Monetize.trackEvent) {
             GTO.Monetize.trackEvent('range_mode_toggle', {
               action_type: 'compare',
@@ -329,24 +387,36 @@
           return;
         }
         const curSc = GTO.getScenario(rangeState.scId);
+        const curMode = GTO.getGameMode();
+        const curList = GTO.getScenarioList ? GTO.getScenarioList(curMode) : GTO.SCENARIO_LIST;
+        const stackBtn = e.target.closest('[data-stack]');
+        if (stackBtn) {
+          const bb = Number(stackBtn.getAttribute('data-stack'));
+          const first = curList.find((s) => s.stackBb === bb && s.hero === curSc.hero) || curList.find((s) => s.stackBb === bb);
+          if (first) location.hash = '#/ranges/' + first.id;
+          return;
+        }
         const catBtn = e.target.closest('[data-cat]');
         if (catBtn) {
           const k = catBtn.getAttribute('data-cat');
-          const first = list.find((s) => s.cat === k && s.hero === curSc.hero) || list.find((s) => s.cat === k);
+          const pool = curMode === 'mtt' ? curList.filter((s) => s.stackBb === curSc.stackBb) : curList;
+          const first = pool.find((s) => s.cat === k && s.hero === curSc.hero) || pool.find((s) => s.cat === k);
           if (first) location.hash = '#/ranges/' + first.id;
           return;
         }
         const heroBtn = e.target.closest('[data-hero]');
         if (heroBtn) {
           const h = heroBtn.getAttribute('data-hero');
-          const s = list.find((x) => x.cat === curSc.cat && x.hero === h && x.villain === curSc.villain) || list.find((x) => x.cat === curSc.cat && x.hero === h);
+          const pool = curMode === 'mtt' ? curList.filter((s) => s.stackBb === curSc.stackBb) : curList;
+          const s = pool.find((x) => x.cat === curSc.cat && x.hero === h && x.villain === curSc.villain) || pool.find((x) => x.cat === curSc.cat && x.hero === h);
           if (s) location.hash = '#/ranges/' + s.id;
           return;
         }
         const villBtn = e.target.closest('[data-vill]');
         if (villBtn) {
           const v = villBtn.getAttribute('data-vill');
-          const s = list.find((x) => x.cat === curSc.cat && x.hero === curSc.hero && x.villain === v);
+          const pool = curMode === 'mtt' ? curList.filter((s) => s.stackBb === curSc.stackBb) : curList;
+          const s = pool.find((x) => x.cat === curSc.cat && x.hero === curSc.hero && x.villain === v);
           if (s) location.hash = '#/ranges/' + s.id;
         }
       });
@@ -358,29 +428,69 @@
     }
 
     const sc = GTO.getScenario(rangeState.scId);
+    const isMtt = sc.format === 'mtt';
+    const stackPool = isMtt ? list.filter((s) => s.stackBb === sc.stackBb) : list;
     const cat = sc.cat;
-    const ci = CAT_INFO[cat];
-    const heroes = GTO.POSITIONS.filter((pos) => list.some((s) => s.cat === cat && s.hero === pos));
-    const villains = sc.villain ? GTO.POSITIONS.filter((pos) => list.some((s) => s.cat === cat && s.hero === sc.hero && s.villain === pos)) : [];
+    const catMap = isMtt ? (GTO.MTT_CAT_INFO || CAT_INFO) : CAT_INFO;
+    const ci = catMap[cat] || { icon: '📊', label: cat, desc: '', heroLbl: '你的位置', villLbl: '對手位置' };
+    const availCats = Object.keys(catMap).filter((k) => stackPool.some((s) => s.cat === k));
+    const heroes = GTO.POSITIONS.filter((pos) => stackPool.some((s) => s.cat === cat && s.hero === pos));
+    const villains = sc.villain ? GTO.POSITIONS.filter((pos) => stackPool.some((s) => s.cat === cat && s.hero === sc.hero && s.villain === pos)) : [];
     const pAct = sc.primaryAction, st = sc.stats, isSub = !!sc.baseScenario;
+
+    // 頂部賽制切換列 ＋ MTT 專屬工具按鈕
+    wrap.querySelector('#rangeModeBar').innerHTML =
+      '<div class="mb-left">' +
+        GTO.modeSwitchHtml(mode, {
+          cashLabel: '💵 現金桌 100bb（' + cashList.length + ' 組）',
+          mttLabel: '🏆 錦標賽 MTT 含 Ante（' + mttList.length + ' 組）',
+        }) +
+        '<span class="mb-hint muted small">' +
+          (isMtt ? '已套用 6-Max · 1bb BB Ante 錦標賽範圍（全站練習／實戰同步記住）' : '已套用 6-Max · 100bb 無前注現金桌範圍（可點右側「雙表對比」直接對照 MTT）') +
+        '</span>' +
+      '</div>' +
+      (isMtt ? '<div class="mb-right">' +
+        '<button type="button" class="btn ' + (rangeState.showIcm ? 'accent' : '') + '" id="toggleRangeIcmBtn">🧮 ' + (rangeState.showIcm ? '收合 ICM 計算器' : '互動 ICM 計算器') + '</button>' +
+        '<a class="btn primary" href="#/quiz/mtt_pushfold">💥 練習 MTT 推擠</a>' +
+      '</div>' : '');
+
+    // 可展開的 ICM 計算器抽屜
+    const icmDrawer = wrap.querySelector('#rangeIcmDrawer');
+    icmDrawer.hidden = !(isMtt && rangeState.showIcm);
+    if (isMtt && rangeState.showIcm && !icmDrawer.__icmInit && GTO.ICM && GTO.ICM.renderCalculator) {
+      icmDrawer.__icmInit = true;
+      GTO.ICM.renderCalculator(icmDrawer, { preset: 'bubble_3_6535' });
+    }
 
     wrap.querySelectorAll('[data-simple]').forEach((b) => b.classList.toggle('on', (b.getAttribute('data-simple') === '1') === rangeState.simple));
     const cmpBtn = wrap.querySelector('#cmpBtn');
     cmpBtn.className = 'btn' + (rangeState.compare ? ' accent' : '');
     cmpBtn.textContent = '⚖️ ' + (rangeState.compare ? '關閉對比' : '雙表對比');
 
+    const stackRowHtml = isMtt && GTO.MTT_STACKS ? (
+      '<div class="pk-row"><span class="pk-lbl">① 籌碼深度</span><div class="pk-stacks">' +
+        GTO.MTT_STACKS.map((sk) =>
+          '<button type="button" class="pk-stack ' + (sk.bb === sc.stackBb ? 'on' : '') + '" data-stack="' + sk.bb + '">' +
+            '<b>' + sk.label + '</b><small>' + sk.sub + '</small>' +
+          '</button>'
+        ).join('') +
+      '</div></div>'
+    ) : '';
+
     wrap.querySelector('#rangePicker').innerHTML =
-      '<div class="pk-row"><span class="pk-lbl">① 情境</span><div class="pk-cats">' + Object.keys(CAT_INFO).map((k) =>
-        '<button type="button" class="pk-cat ' + (k === cat ? 'on' : '') + '" data-cat="' + k + '"><span>' + CAT_INFO[k].icon + '</span><b>' + CAT_INFO[k].label + '</b><small>' + CAT_INFO[k].desc + '</small></button>').join('') + '</div></div>' +
+      stackRowHtml +
+      '<div class="pk-row"><span class="pk-lbl">' + (isMtt ? '② 情境' : '① 情境') + '</span><div class="pk-cats">' + availCats.map((k) =>
+        '<button type="button" class="pk-cat ' + (k === cat ? 'on' : '') + '" data-cat="' + k + '"><span>' + catMap[k].icon + '</span><b>' + catMap[k].label + '</b><small>' + catMap[k].desc + '</small></button>').join('') + '</div></div>' +
       '<div class="pk-row"><span class="pk-lbl">' + ci.heroLbl + '</span><div class="pk-pos">' + heroes.map((pos) =>
         '<button type="button" class="pos-btn ' + (pos === sc.hero ? 'on' : '') + '" data-hero="' + pos + '"><b>' + pos + '</b><small>' + GTO.POS_ZH[pos] + '</small></button>').join('') + '</div></div>' +
       (villains.length ? '<div class="pk-row"><span class="pk-lbl">' + ci.villLbl + '</span><div class="pk-pos">' + villains.map((pos) =>
         '<button type="button" class="pos-btn vill ' + (pos === sc.villain ? 'on' : '') + '" data-vill="' + pos + '"><b>' + pos + '</b><small>' + GTO.POS_ZH[pos] + '</small></button>').join('') + '</div></div>' : '');
 
     wrap.querySelector('#rangeLayout').classList.toggle('cmp', rangeState.compare);
+    const quizHref = isMtt ? '#/quiz/mtt_pushfold?scenario=' + sc.id : '#/quiz/preflop?scenario=' + sc.id;
     wrap.querySelector('#rcHead').innerHTML =
-      '<div><h2>' + esc(sc.title) + '</h2><div class="rc-chips"><span class="chip">尺度 ' + esc(sc.openSize) + '</span><span class="chip info">範圍 ' + esc(sc.targetPct) + '</span></div></div>' +
-      '<div class="rc-actions"><a class="btn primary" href="#/quiz/preflop?scenario=' + sc.id + '">🎯 測驗這張表</a><a class="btn" href="#/quiz/paint?scenario=' + sc.id + '">🎨 默寫</a></div>';
+      '<div><h2>' + (isMtt ? '<span class="mtt-inline-tag">🏆 MTT ' + sc.stackBb + 'bb</span> ' : '') + esc(sc.title) + '</h2><div class="rc-chips"><span class="chip">尺度 ' + esc(sc.openSize) + '</span><span class="chip info">範圍 ' + esc(sc.targetPct) + '</span>' + (isMtt ? '<span class="chip warn">含 1bb BB Ante</span>' : '') + '</div></div>' +
+      '<div class="rc-actions"><a class="btn primary" href="' + quizHref + '">🎯 測驗這張表</a><a class="btn" href="#/quiz/paint?scenario=' + sc.id + '">🎨 默寫</a></div>';
 
     wrap.querySelector('#freqBar').innerHTML =
       '<div class="fq act-' + pAct + '"><small>' + GTO.ACTIONS[pAct].label + '</small><b>' + Math.round(st.primaryCombos) + ' 組</b><em>' + (isSub ? '佔開池 ' + pct(st.primaryPctBase) : '全部 ' + pct(st.primaryPctAll)) + '</em></div>' +
@@ -436,10 +546,21 @@
     hand = hand || 'AKs';
     const info = GTO.HAND_INFO[hand];
     const typeLabel = info.type === 'pair' ? '口袋對子 · 6 種組合' : info.type === 'suited' ? '同花 · 4 種組合' : '不同花 · 12 種組合';
-    const rows = ['rfi_utg', 'rfi_hj', 'rfi_co', 'rfi_btn', 'rfi_sb'].map((id) => {
+    const isMtt = sc.format === 'mtt';
+    let posIds = ['rfi_utg', 'rfi_hj', 'rfi_co', 'rfi_btn', 'rfi_sb'];
+    let posTitle = '這手牌在各位置的開池建議（現金桌 100bb）';
+    let actVerb = '開池';
+    if (isMtt) {
+      const bb = sc.stackBb || 10;
+      const prefix = bb === 10 ? 'mtt_10_push_' : 'mtt_' + bb + '_rfi_';
+      posIds = ['utg', 'hj', 'co', 'btn', 'sb'].map((p) => prefix + p).filter((id) => GTO.SCENARIOS[id]);
+      posTitle = '這手牌在各位置的進攻建議（MTT ' + bb + 'bb 含 Ante）';
+      actVerb = bb === 10 ? '全下' : '進攻';
+    }
+    const rows = posIds.map((id) => {
       const s = GTO.SCENARIOS[id];
       const c = s.cells[hand];
-      const lbl = c.primary === 1 ? '開池' : c.primary > 0 ? '混合' : '棄牌';
+      const lbl = c.primary === 1 ? actVerb : c.primary > 0 ? '混合' : '棄牌';
       const cls = c.primary === 1 ? 'ok' : c.primary > 0 ? 'warn' : 'bad';
       return '<span class="pos-pill ' + cls + '"><b>' + s.hero + '</b>' + lbl + '</span>';
     }).join('');
@@ -448,7 +569,7 @@
       '<h3>🔍 手牌解析 <span class="hand lg">' + hand + '</span></h3>' +
       '<div class="muted small">' + typeLabel + (tier ? ' · 新手分級：<span class="tier-tag" style="background:' + tier.color + ';color:' + tier.fg + '">' + tier.name + '</span>' : '') + ' · 點表格任一格切換</div>' +
       '<div class="callout key">' + GTO.explainHand(sc, hand) + '</div>' +
-      '<div class="pos-pills-title">這手牌在各位置的開池建議</div><div class="pos-pills">' + rows + '</div>';
+      '<div class="pos-pills-title">' + posTitle + '</div><div class="pos-pills">' + rows + '</div>';
   }
 
   // ===========================================================================
@@ -566,7 +687,18 @@
           '</div>' +
           '<div id="sprResultBox" style="margin-top:12px"></div>' +
         '</section>' +
+
+        // 工具 5：錦標賽 ICM 獎金權益 & 氣泡係數計算機
+        '<section class="card tool-card tool-card-full" id="toolIcmCard">' +
+          '<h2>🏆 5. 錦標賽 ICM 獎金權益 ＆ 氣泡係數 (Bubble Factor) 計算機</h2>' +
+          '<div id="toolsIcmSlot"></div>' +
+        '</section>' +
       '</div>';
+
+    const toolsIcmSlot = root.querySelector('#toolsIcmSlot');
+    if (toolsIcmSlot && GTO.ICM && GTO.ICM.renderCalculator) {
+      GTO.ICM.renderCalculator(toolsIcmSlot, { preset: 'bubble_3_6535' });
+    }
 
     const toolsGrid = root.querySelector('.tools-grid');
     const eqP1Inp = root.querySelector('#eqP1Inp');
