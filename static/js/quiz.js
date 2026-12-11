@@ -1097,6 +1097,13 @@
       '</div>';
 
     side.querySelector('#submitPaintBtn').addEventListener('click', () => {
+      if (GTO.Pro && GTO.Pro.canAnswerQuiz) {
+        const gate = GTO.Pro.canAnswerQuiz();
+        if (!gate.allowed) {
+          GTO.Pro.openUpgradeModal(gate.title, gate.detail);
+          return;
+        }
+      }
       paintState.submitted = true;
       // 計算分數並記錄
       let hit = 0, total = 0;
@@ -1279,10 +1286,13 @@
     const el = activeRoot && activeRoot.querySelector('#quizScoreboard');
     if (!el) return;
     const acc = session.total ? Math.round((session.correct / session.total) * 100) : 0;
+    const todayCnt = GTO.progress.daily[GTO.todayKey()] || 0;
+    const showLimit = GTO.Pro && GTO.Pro.isGateActive && GTO.Pro.isGateActive() && !GTO.Pro.isPro();
+    const dailyLimit = (GTO.MONETIZE_CONFIG && GTO.MONETIZE_CONFIG.pro && GTO.MONETIZE_CONFIG.pro.dailyFreeQuizLimit) || 15;
     el.innerHTML =
       '<div class="sb-pill"><span>🔥 連對</span><strong>' + session.streak + '</strong></div>' +
       '<div class="sb-pill"><span>本次</span><strong>' + session.correct + '/' + session.total + '</strong> <small>' + acc + '%</small></div>' +
-      '<div class="sb-pill"><span>今日</span><strong>' + (GTO.progress.daily[GTO.todayKey()] || 0) + '</strong> <small>題</small></div>';
+      '<div class="sb-pill"><span>今日</span><strong>' + (showLimit ? (todayCnt + '/' + dailyLimit) : todayCnt) + '</strong> <small>題</small></div>';
   }
 
   function renderFilterBar() {
@@ -1463,6 +1473,20 @@
   function nextQuestion(forcedQuestion) {
     const stage = activeRoot && activeRoot.querySelector('#quizStageArea');
     if (!stage) return;
+    if (GTO.Pro && GTO.Pro.canAnswerQuiz) {
+      const gate = GTO.Pro.canAnswerQuiz();
+      if (!gate.allowed) {
+        session.answered = true;
+        session.currentQ = null;
+        stage.innerHTML = GTO.Pro.lockCardHtml({
+          title: gate.title,
+          detail: gate.detail,
+          cta: '升級 Pro 解鎖無限刷題 →',
+        });
+        updateScoreboard();
+        return;
+      }
+    }
     session.answered = false;
 
     let q;
@@ -1572,6 +1596,13 @@
 
   function submitPreflopAnswer(chosenAct) {
     if (session.answered || !session.currentQ || session.currentQ.kind !== 'preflop') return;
+    if (GTO.Pro && GTO.Pro.canAnswerQuiz) {
+      const gate = GTO.Pro.canAnswerQuiz();
+      if (!gate.allowed) {
+        GTO.Pro.openUpgradeModal(gate.title, gate.detail);
+        return;
+      }
+    }
     session.answered = true;
     const q = session.currentQ;
     const res = GTO.evaluateHandDecision(q.sc, q.hand, chosenAct, session.simpleJudge);
@@ -1647,6 +1678,13 @@
 
   function submitMcqAnswer(idx) {
     if (session.answered || !session.currentQ) return;
+    if (GTO.Pro && GTO.Pro.canAnswerQuiz) {
+      const gate = GTO.Pro.canAnswerQuiz();
+      if (!gate.allowed) {
+        GTO.Pro.openUpgradeModal(gate.title, gate.detail);
+        return;
+      }
+    }
     session.answered = true;
     const q = session.currentQ;
     const ok = idx === q.ans;

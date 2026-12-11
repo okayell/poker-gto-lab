@@ -16,6 +16,11 @@
 
   const HANDS_KEY = 'gto_poker_arena_hands_v1';
 
+  function replayProGate(feature) {
+    if (GTO.Pro && GTO.Pro.canUseReplayPro) return GTO.Pro.canUseReplayPro(feature);
+    return { allowed: true };
+  }
+
   function teardownReplay() {
     if (playTimer) { clearInterval(playTimer); playTimer = null; }
     window.removeEventListener('keydown', handleReplayKeydown);
@@ -245,6 +250,9 @@
   function buildReplayShell(root, hands) {
     const st = (GTO.progress && GTO.progress.arenaStats) || { leaks: {} };
     const leakKeys = Object.keys(st.leaks || {});
+    const godAllowed = replayProGate('god_mode').allowed;
+    const leaksAllowed = replayProGate('leaks').allowed;
+    const effectiveGod = godMode && godAllowed;
 
     root.innerHTML =
       '<div class="replay-page-wrap">' +
@@ -254,11 +262,11 @@
             '<h2>📜 牌局覆盤分析室</h2>' +
             '<div class="rt-tabs">' +
               '<button type="button" class="btn-xs rt-tab ' + (currentTab === 'replay' ? 'active' : '') + '" id="tabReplayView">🎬 牌譜逐步回放</button>' +
-              '<button type="button" class="btn-xs rt-tab ' + (currentTab === 'leaks' ? 'active' : '') + '" id="tabLeaksView">📉 實戰漏洞雷達 (' + leakKeys.length + ')</button>' +
+              '<button type="button" class="btn-xs rt-tab ' + (currentTab === 'leaks' ? 'active' : '') + '" id="tabLeaksView">📉 實戰漏洞雷達 (' + leakKeys.length + ')' + (leaksAllowed ? '' : ' 🔒') + '</button>' +
             '</div>' +
           '</div>' +
           '<div class="rt-right">' +
-            '<label class="at-chk" title="全開6人底牌與AI隱藏性格"><input type="checkbox" id="chkGodMode" ' + (godMode ? 'checked' : '') + '> 👁️ 上帝視角</label>' +
+            '<label class="at-chk" title="' + (godAllowed ? '全開6人底牌與AI隱藏性格' : 'Pro 專屬：揭曉 6 人底牌與 AI 隱藏性格') + '"><input type="checkbox" id="chkGodMode" ' + (effectiveGod ? 'checked' : '') + '> 👁️ 上帝視角' + (godAllowed ? '' : ' 🔒') + '</label>' +
             '<button type="button" class="btn-xs" id="btnCopyPgn">📋 複製文字牌譜</button>' +
             '<button type="button" class="btn-xs" id="btnImportJson">📥 匯入牌譜</button>' +
             '<a href="#/play" class="btn-xs primary">♠️ 返回實戰桌</a>' +
@@ -384,6 +392,14 @@
   }
 
   function renderLeaksWorkspace() {
+    const gate = replayProGate('leaks');
+    if (!gate.allowed && GTO.Pro && GTO.Pro.lockCardHtml) {
+      return GTO.Pro.lockCardHtml({
+        title: gate.title,
+        detail: gate.detail,
+        cta: '升級 Pro 解鎖實戰漏洞雷達 →',
+      });
+    }
     const st = (GTO.progress && GTO.progress.arenaStats) || { leaks: {} };
     const leakList = Object.values(st.leaks || {}).sort((a, b) => b.evLossBb - a.evLossBb);
 
@@ -433,6 +449,12 @@
     if (tabLeaks) tabLeaks.addEventListener('click', () => { currentTab = 'leaks'; buildReplayShell(root, hands); });
 
     if (chkGod) chkGod.addEventListener('change', () => {
+      const gate = replayProGate('god_mode');
+      if (chkGod.checked && !gate.allowed) {
+        chkGod.checked = false;
+        if (GTO.Pro && GTO.Pro.openUpgradeModal) GTO.Pro.openUpgradeModal(gate.title, gate.detail);
+        return;
+      }
       godMode = chkGod.checked;
       refreshReplayDisplay();
     });
@@ -717,15 +739,16 @@
               const tell = isActing && lastAction ? lastAction.tell : '';
 
               const customNote = notes[name] || {};
+              const effectiveGod = godMode && replayProGate('god_mode').allowed;
               let matchHtml = '';
-              if (godMode && customNote && customNote.tag) {
+              if (effectiveGod && customNote && customNote.tag) {
                 const isMatch = customNote.tag === personaKey;
                 matchHtml = '<span class="asb-match-pill ' + (isMatch ? 'match' : 'miss') + '">' + (isMatch ? '🎯 識人命中' : '❌ 看走眼') + '</span>';
               }
 
               let cardsHtml = '';
               if (cards.length === 2 && !isFolded) {
-                if (isHero || godMode || step === (h.actions || []).length) {
+                if (isHero || effectiveGod || step === (h.actions || []).length) {
                   cardsHtml = GTO.cardsHtml(cards, 'hole');
                 } else {
                   cardsHtml = '<span class="pcards">' + GTO.cardBackHtml('hole') + GTO.cardBackHtml('hole') + '</span>';
@@ -749,7 +772,7 @@
                     (pos ? '<span class="asb-pos' + (isHero ? ' hero-pos' : '') + '">' + pos + '</span>' : '') +
                     '<span class="asb-name">' + GTO.esc(name) + '</span>' +
                   '</div>' +
-                  (godMode && persona.name ? '<div class="asb-persona-badge" title="真實性格：' + GTO.esc(persona.name) + '"><span class="apb-ic">' + persona.tagIcon + '</span><span class="apb-name">' + GTO.esc(persona.name) + '</span>' + matchHtml + '</div>' : '') +
+                  (effectiveGod && persona.name ? '<div class="asb-persona-badge" title="真實性格：' + GTO.esc(persona.name) + '"><span class="apb-ic">' + persona.tagIcon + '</span><span class="apb-name">' + GTO.esc(persona.name) + '</span>' + matchHtml + '</div>' : '') +
                   '<div class="asb-stack"><strong>' + stack + '</strong> BB</div>' +
                 '</div>' +
                 (lastAct ? '<div class="arena-action-bubble ' + actTone + '">' + (tell ? '<span class="tell">' + tell + '</span> ' : '') + GTO.esc(lastAct) + '</div>' : '') +
@@ -765,6 +788,15 @@
   function renderCoachAnalysisBox() {
     const box = document.getElementById('replayCoachBox');
     if (!box || !activeHand) return;
+    const gate = replayProGate('coach');
+    if (!gate.allowed && GTO.Pro && GTO.Pro.lockCardHtml) {
+      box.innerHTML = GTO.Pro.lockCardHtml({
+        title: gate.title,
+        detail: gate.detail,
+        cta: '升級 Pro 解鎖雙軌教練覆盤 →',
+      });
+      return;
+    }
     ensureHandAnalysis(activeHand);
 
     const concepts = activeHand._concepts || [];

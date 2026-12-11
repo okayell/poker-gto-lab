@@ -18,21 +18,54 @@
   // 導覽列與路由解析
   // ---------------------------------------------------------------------------
   const NAV_ITEMS = [
-    { id: 'home', href: '#/home', icon: '🏠', label: '首頁', mobile: true },
-    { id: 'play', href: '#/play', icon: '♠️', label: '實戰桌', mLabel: '實戰', mobile: true },
-    { id: 'replay', href: '#/replay', icon: '📜', label: '覆盤', drawer: true, desc: '雙軌教練覆盤與漏洞雷達' },
-    { id: 'learn', href: '#/learn', icon: '🎓', label: '學習', mobile: true },
-    { id: 'ranges', href: '#/ranges', icon: '📊', label: '範圍表', mobile: true },
-    { id: 'quiz', href: '#/quiz', icon: '🎯', label: '練習', mobile: true },
-    { id: 'tools', href: '#/tools', icon: '🧮', label: '工具', drawer: true, desc: '勝率、MDF、EV 與 SPR 計算機' },
-    { id: 'wiki', href: '#/wiki', icon: '📖', label: '百科', drawer: true, desc: '260+ 術語、FAQ、技巧與速查表' },
-    { id: 'stats', href: '#/stats', icon: '📈', label: '進度', drawer: true, desc: '課程完成度、成就徽章與錯題本' },
-    { id: 'pro', href: '#/pro', icon: '👑', label: 'Pro 方案', mLabel: 'Pro', drawer: true, desc: '解鎖全套課程、74 組範圍表與雲端同步' },
-    { id: 'resources', href: '#/resources', icon: '⚡', label: '進階資源', mLabel: '資源', drawer: true, desc: '翻後 30 招隨身卡與進階訓練工具' },
-    { id: 'feedback', href: '#/feedback', icon: '💬', label: '意見回饋', mLabel: '回饋', drawer: true, desc: '問題回報、勘誤與功能許願' },
+    { id: 'home', href: '#/home', icon: '🏠', label: '首頁', desktop: true, mobile: true },
+    { id: 'play', href: '#/play', icon: '♠️', label: '實戰桌', mLabel: '實戰', desktop: true, mobile: true },
+    { id: 'learn', href: '#/learn', icon: '🎓', label: '學習', desktop: true, mobile: true },
+    { id: 'ranges', href: '#/ranges', icon: '📊', label: '範圍表', desktop: true, mobile: true },
+    { id: 'quiz', href: '#/quiz', icon: '🎯', label: '練習', desktop: true, mobile: true },
+    { id: 'pro', href: '#/pro', icon: '👑', label: 'Pro 方案', dLabel: 'Pro', mLabel: 'Pro', desktop: true, isPro: true, drawer: true, desc: '解鎖全套課程、74 組範圍表與雲端同步' },
+    { id: 'replay', href: '#/replay', icon: '📜', label: '覆盤', desktopMore: true, drawer: true, desc: '雙軌教練覆盤與漏洞雷達' },
+    { id: 'tools', href: '#/tools', icon: '🧮', label: '工具', desktopMore: true, drawer: true, desc: '勝率、MDF、EV 與 SPR 計算機' },
+    { id: 'wiki', href: '#/wiki', icon: '📖', label: '百科', desktopMore: true, drawer: true, desc: '260+ 術語、FAQ、技巧與速查表' },
+    { id: 'stats', href: '#/stats', icon: '📈', label: '進度', desktopMore: true, drawer: true, desc: '課程完成度、成就徽章與錯題本' },
+    { id: 'resources', href: '#/resources', icon: '⚡', label: '進階資源', mLabel: '資源', desktopMore: true, drawer: true, desc: '翻後 30 招隨身卡與進階訓練工具' },
+    { id: 'feedback', href: '#/feedback', icon: '💬', label: '意見回饋', mLabel: '回饋', desktopMore: true, drawer: true, desc: '問題回報、勘誤與功能許願' },
   ];
   const NAV_ALIAS = { theory: 'learn', glossary: 'wiki' };
   const DRAWER_IDS = new Set(['replay', 'tools', 'wiki', 'stats', 'pro', 'resources', 'feedback', 'legal']);
+  const DESKTOP_MORE_IDS = new Set(['replay', 'tools', 'wiki', 'stats', 'resources', 'feedback', 'legal']);
+
+  function closeDesktopMore() {
+    const wrap = document.getElementById('navMoreWrap');
+    const btn = document.getElementById('navMoreBtn');
+    if (wrap) wrap.classList.remove('open');
+    if (btn) btn.setAttribute('aria-expanded', 'false');
+  }
+
+  function toggleDesktopMore(e) {
+    if (e) e.stopPropagation();
+    const wrap = document.getElementById('navMoreWrap');
+    const btn = document.getElementById('navMoreBtn');
+    if (!wrap || !btn) return;
+    const willOpen = !wrap.classList.contains('open');
+    wrap.classList.toggle('open', willOpen);
+    btn.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+  }
+
+  let desktopMoreBound = false;
+  function bindDesktopMoreGlobalEvents() {
+    if (desktopMoreBound) return;
+    desktopMoreBound = true;
+    document.addEventListener('click', (e) => {
+      const wrap = document.getElementById('navMoreWrap');
+      if (wrap && wrap.classList.contains('open') && !wrap.contains(e.target)) {
+        closeDesktopMore();
+      }
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') closeDesktopMore();
+    });
+  }
 
   function closeMobileDrawer() {
     const dr = document.getElementById('mobileMoreDrawer');
@@ -91,18 +124,52 @@
 
   function renderHeader(activePage) {
     const act = NAV_ALIAS[activePage] || activePage;
+    closeDesktopMore();
     const navEl = document.getElementById('mainNav');
     if (navEl) {
       if (!navEl.__built) {
-        navEl.innerHTML = NAV_ITEMS.map((it) =>
-          '<a class="nav-link" data-nav="' + it.id + '" href="' + it.href + '"><span class="nav-ic">' + it.icon + '</span><span>' + it.label + '</span></a>'
+        const primaryLinks = NAV_ITEMS.filter((it) => it.desktop && !it.isPro).map((it) =>
+          '<a class="nav-link" data-nav="' + it.id + '" href="' + it.href + '"><span class="nav-ic">' + it.icon + '</span><span>' + (it.dLabel || it.label) + '</span></a>'
         ).join('');
+        const moreItems = NAV_ITEMS.filter((it) => it.desktopMore).map((it) =>
+          '<a class="nav-more-item" data-nav="' + it.id + '" href="' + it.href + '">' +
+            '<span class="nmi-ic">' + it.icon + '</span>' +
+            '<span class="nmi-txt"><b>' + it.label + '</b><small>' + (it.desc || '') + '</small></span>' +
+          '</a>'
+        ).join('') +
+        '<a class="nav-more-item" data-nav="legal" href="#/legal/terms">' +
+          '<span class="nmi-ic">⚖️</span>' +
+          '<span class="nmi-txt"><b>法務與聯絡</b><small>非博弈聲明、隱私權與客服</small></span>' +
+        '</a>';
+        const proItem = NAV_ITEMS.find((it) => it.isPro);
+        const proLink = proItem
+          ? '<a class="nav-link nav-pro" data-nav="' + proItem.id + '" href="' + proItem.href + '"><span class="nav-ic">' + proItem.icon + '</span><span>' + (proItem.dLabel || proItem.label) + '</span></a>'
+          : '';
+        navEl.innerHTML =
+          primaryLinks +
+          '<div class="nav-more-wrap" id="navMoreWrap">' +
+            '<button type="button" class="nav-link nav-more-btn" id="navMoreBtn" data-nav="more" aria-haspopup="true" aria-expanded="false">' +
+              '<span>更多</span><span class="nav-caret" aria-hidden="true">▾</span>' +
+            '</button>' +
+            '<div class="nav-more-menu" id="navMoreMenu" role="menu" aria-label="更多功能導覽">' + moreItems + '</div>' +
+          '</div>' +
+          proLink;
+        const moreBtn = navEl.querySelector('#navMoreBtn');
+        if (moreBtn) moreBtn.addEventListener('click', toggleDesktopMore);
+        const moreMenu = navEl.querySelector('#navMoreMenu');
+        if (moreMenu) moreMenu.addEventListener('click', (e) => {
+          if (e.target.closest('.nav-more-item')) closeDesktopMore();
+        });
+        bindDesktopMoreGlobalEvents();
         navEl.__built = true;
       }
-      const links = navEl.children;
-      for (let i = 0; i < links.length; i++) {
-        links[i].classList.toggle('active', links[i].getAttribute('data-nav') === act);
-      }
+      navEl.querySelectorAll('.nav-link[data-nav]').forEach((a) => {
+        const key = a.getAttribute('data-nav');
+        a.classList.toggle('active', key === 'more' ? DESKTOP_MORE_IDS.has(act) : key === act);
+      });
+      navEl.querySelectorAll('.nav-more-item[data-nav]').forEach((a) => {
+        a.classList.toggle('active', a.getAttribute('data-nav') === act);
+      });
     }
     const mob = document.getElementById('mobileNav');
     if (mob) {

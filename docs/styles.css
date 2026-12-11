@@ -169,20 +169,26 @@ kbd {
 }
 .brand-txt b { display: block; font-size: 15.5px; letter-spacing: -0.01em; line-height: 1.2; color: var(--text); }
 .brand-txt small { display: block; font-size: 11px; color: var(--muted); line-height: 1.3; }
-.main-nav { display: flex; gap: 2px; flex: 1; justify-content: center; min-width: 0; }
+.main-nav { display: flex; align-items: center; gap: 4px; flex: 1; justify-content: center; min-width: 0; }
 .nav-link {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  padding: 7px 9px;
+  gap: 5px;
+  height: 36px;
+  padding: 0 11px;
   border-radius: 9px;
   color: var(--text-2);
   font-weight: 650;
   font-size: 13.5px;
+  line-height: 1;
   text-decoration: none !important;
   border: 1px solid transparent;
+  background: transparent;
+  font-family: inherit;
+  cursor: pointer;
   transition: background 0.15s, color 0.15s, border-color 0.15s;
   white-space: nowrap;
+  flex-shrink: 0;
 }
 .nav-link:hover { background: var(--surface-elev); color: var(--text); }
 .nav-link.active {
@@ -190,7 +196,76 @@ kbd {
   border-color: rgba(201, 162, 89, 0.36);
   color: var(--brass-light);
 }
+.nav-link.nav-pro {
+  color: var(--brass-light);
+  border-color: rgba(201, 162, 89, 0.28);
+  background: rgba(201, 162, 89, 0.08);
+}
+.nav-link.nav-pro:hover,
+.nav-link.nav-pro.active {
+  background: rgba(201, 162, 89, 0.2);
+  border-color: rgba(201, 162, 89, 0.55);
+  color: #f9ebc6;
+}
 .nav-ic { font-size: 14px; }
+.nav-more-wrap { position: relative; display: inline-flex; align-items: center; flex-shrink: 0; }
+.nav-caret { font-size: 11px; opacity: 0.78; transition: transform 0.16s ease; }
+.nav-more-wrap.open .nav-caret { transform: rotate(180deg); }
+.nav-more-wrap.open .nav-more-btn { background: var(--surface-elev); color: var(--text); border-color: var(--border-strong); }
+.nav-more-menu {
+  position: absolute;
+  top: calc(100% + 10px);
+  left: 50%;
+  transform: translateX(-50%) translateY(-4px);
+  min-width: 280px;
+  padding: 8px;
+  border-radius: 14px;
+  background: rgba(20, 24, 27, 0.98);
+  border: 1px solid var(--border-strong);
+  box-shadow: var(--shadow-lg);
+  display: grid;
+  gap: 3px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.14s ease, transform 0.14s ease;
+  z-index: 220;
+}
+.nav-more-wrap.open .nav-more-menu {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translateX(-50%) translateY(0);
+}
+.nav-more-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 11px;
+  border-radius: 10px;
+  color: var(--text);
+  text-decoration: none !important;
+  border: 1px solid transparent;
+  transition: background 0.14s, border-color 0.14s;
+}
+.nav-more-item:hover { background: var(--surface-elev); }
+.nav-more-item.active {
+  background: rgba(201, 162, 89, 0.14);
+  border-color: rgba(201, 162, 89, 0.36);
+}
+.nmi-ic {
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  background: var(--surface-elev);
+  border: 1px solid var(--border);
+  display: grid;
+  place-items: center;
+  font-size: 15px;
+  flex-shrink: 0;
+}
+.nmi-txt { display: flex; flex-direction: column; min-width: 0; }
+.nmi-txt b { font-size: 13.5px; font-weight: 700; color: var(--text); line-height: 1.25; }
+.nmi-txt small { font-size: 11.5px; color: var(--muted); line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.nav-more-item.active .nmi-txt b { color: var(--brass-light); }
 .header-right { display: flex; align-items: center; gap: 7px; flex-shrink: 0; }
 .search-btn {
   display: inline-flex;
@@ -1589,11 +1664,6 @@ kbd {
   grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: 8px;
   margin-bottom: 26px;
-  position: sticky;
-  top: calc(var(--header-h) + 6px);
-  z-index: 20;
-  background: rgba(13, 16, 18, 0.95);
-  backdrop-filter: blur(8px);
   padding: 6px 0;
 }
 .stage-step {
@@ -1616,7 +1686,7 @@ kbd {
 .ss-bar { grid-column: 2 / 3; height: 4px; }
 .ss-cnt { grid-row: 1 / 3; grid-column: 3; font-family: var(--font-mono); font-size: 12px; color: var(--muted); font-weight: 750; }
 .stage-step.done { border-color: var(--c); background: linear-gradient(180deg, var(--cs), var(--surface)); }
-.stage-sec { margin-bottom: 32px; scroll-margin-top: 150px; }
+.stage-sec { margin-bottom: 32px; scroll-margin-top: 84px; }
 .stage-head { display: flex; align-items: center; gap: 14px; margin-bottom: 14px; }
 .sh-ic { width: 54px; height: 54px; border-radius: 14px; background: var(--cs); display: grid; place-items: center; font-size: 27px; flex-shrink: 0; }
 .sh-txt { flex: 1; }

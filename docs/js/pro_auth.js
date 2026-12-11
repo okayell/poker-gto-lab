@@ -149,7 +149,27 @@
         detail: '每天自動補充 15 題免費練習；升級 Pro 即可無限刷完 16 種訓練模式與全套 380+ 實戰題庫！',
       };
     }
-    return { allowed: true, remaining: limit - used };
+    return { allowed: true, remaining: limit - used, limit };
+  }
+
+  function canUseReplayPro(feature) {
+    if (!isGateActive() || isPro()) return { allowed: true };
+    const map = {
+      god_mode: {
+        title: '👁️ 上帝視角（揭曉 6 人底牌與 AI 隱藏性格）為 Pro 專屬功能',
+        detail: '免費入門版可進行完整牌譜逐步回放；升級 Pro 立即解鎖上帝視角、GTO／剝削雙軌教練診斷與實戰漏洞雷達！',
+      },
+      leaks: {
+        title: '📉 實戰漏洞雷達（Leak Finder）為 Pro 專屬功能',
+        detail: '升級 Pro 自動統計你在 6 人實戰桌最常虧損 EV 的 TOP 漏洞，並對應專屬補課章節！',
+      },
+      coach: {
+        title: '🧠 GTO／剝削雙軌教練診斷為 Pro 專屬功能',
+        detail: '免費入門版保留完整手牌逐步回放與牌譜匯出入；升級 Pro 解鎖每一街的 GTO 範圍對照、剝削建議與對應課程章節！',
+      },
+    };
+    const info = map[feature] || map.coach;
+    return { allowed: false, title: info.title, detail: info.detail };
   }
 
   // ── Checkout URL Builder (passes Supabase user_id & email to Lemon Squeezy) ──
@@ -580,6 +600,7 @@
     canPlayArenaHand,
     recordArenaHandPlayed,
     canAnswerQuiz,
+    canUseReplayPro,
     openUpgradeModal,
     closeUpgradeModal,
     lockCardHtml,
