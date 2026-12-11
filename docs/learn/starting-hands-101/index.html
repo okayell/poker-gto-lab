@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b0f14">
+  <title>新手起手牌：哪些牌該玩？｜德州撲克圖解課｜GTO 撲克學院｜Poker GTO Lab</title>
+  <meta name="description" content="新手起手牌：哪些牌該玩？：只玩約 15–25% 的好牌：大對子、大百老匯、同花 A、同花連張、中小對子；位置越後玩越多，一律加注或棄牌。">
+  <link rel="canonical" href="https://poker-gto-lab.pages.dev/learn/starting-hands-101/">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="GTO 撲克學院｜Poker GTO Lab">
+  <meta property="og:title" content="新手起手牌：哪些牌該玩？｜德州撲克圖解課｜GTO 撲克學院｜Poker GTO Lab">
+  <meta property="og:description" content="新手起手牌：哪些牌該玩？：只玩約 15–25% 的好牌：大對子、大百老匯、同花 A、同花連張、中小對子；位置越後玩越多，一律加注或棄牌。">
+  <meta property="og:url" content="https://poker-gto-lab.pages.dev/learn/starting-hands-101/">
+  <style>:root{--bg:#0b0f14;--card:#131a23;--card2:#18222e;--border:rgba(255,255,255,.1);--text:#edf2f7;--muted:#9aa8b8;--accent:#26b88a;--accent2:#5be2b5;--coral:#f06449;--gold:#f59e0b}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:radial-gradient(circle at 85% 0%,rgba(38,184,138,.12),transparent 45%),var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;line-height:1.72;min-height:100vh}
+a{color:var(--accent2);text-decoration:none}
+a:hover{text-decoration:underline}
+.wrap{max-width:860px;margin:0 auto;padding:24px 18px 64px}
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 0 22px;border-bottom:1px solid var(--border);margin-bottom:26px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:18px;color:#fff}
+.brand-ic{width:34px;height:34px;border-radius:10px;background:rgba(38,184,138,.16);border:1px solid rgba(38,184,138,.45);display:inline-flex;align-items:center;justify-content:center;color:var(--accent2)}
+.top-links{display:flex;gap:14px;font-size:14px;font-weight:600;flex-wrap:wrap}
+.crumb{font-size:13px;color:var(--muted);margin-bottom:14px}
+.crumb a{color:var(--muted)}
+.hero{background:var(--card);border:1px solid var(--border);border-radius:18px;padding:26px 24px;margin-bottom:22px}
+.kicker{display:inline-block;background:rgba(38,184,138,.15);border:1px solid rgba(38,184,138,.4);color:var(--accent2);font-size:12px;font-weight:800;padding:4px 12px;border-radius:99px;margin-bottom:12px}
+h1{font-size:clamp(24px,4vw,34px);line-height:1.28;color:#fff;margin-bottom:12px}
+.lead{color:#cfd9e5;font-size:16px}
+.cta-bar{display:flex;gap:12px;flex-wrap:wrap;margin-top:18px}
+.btn{display:inline-flex;align-items:center;gap:8px;padding:11px 20px;border-radius:12px;font-weight:800;font-size:15px;border:1px solid var(--border);background:var(--card2);color:#fff}
+.btn.primary{background:linear-gradient(135deg,#26b88a,#178a65);border-color:#39d6a4;color:#04150f}
+.btn:hover{text-decoration:none;filter:brightness(1.08)}
+.card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:22px 24px;margin-bottom:18px}
+.card h2{font-size:19px;color:#fff;margin-bottom:12px}
+.card p{margin-bottom:12px;color:#d6e0ec}
+.card p:last-child{margin-bottom:0}
+.kp-list{list-style:none;display:grid;gap:10px}
+.kp-list li{background:var(--card2);border-left:4px solid var(--accent);padding:10px 14px;border-radius:10px;color:#e6eef7}
+.analogy{background:rgba(245,158,11,.1);border:1px solid rgba(245,158,11,.35);border-radius:14px;padding:16px 18px;color:#fde68a;margin-bottom:18px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}
+.item-card{display:block;background:var(--card);border:1px solid var(--border);border-radius:14px;padding:14px 16px;color:var(--text)}
+.item-card:hover{border-color:rgba(38,184,138,.55);text-decoration:none}
+.item-card b{display:block;color:#fff;font-size:15px;margin-bottom:4px}
+.item-card small{color:var(--muted);font-size:13px;display:block;line-height:1.45}
+.pill-row{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.pill{display:inline-block;background:var(--card2);border:1px solid var(--border);border-radius:99px;padding:5px 12px;font-size:13px;color:#d6e0ec}
+.pager{display:flex;justify-content:space-between;gap:12px;margin-top:26px;flex-wrap:wrap}
+details.faq-item{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:16px 18px;margin-bottom:10px}
+details.faq-item summary{cursor:pointer;font-weight:800;color:#fff;font-size:16px;list-style:none}
+details.faq-item p{margin-top:10px;color:#cfd9e5;font-size:15px}
+.footer{margin-top:42px;padding-top:20px;border-top:1px solid var(--border);font-size:13px;color:var(--muted);display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px}
+</style>
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "Article", "headline": "新手起手牌：哪些牌該玩？", "description": "新手起手牌：哪些牌該玩？：只玩約 15–25% 的好牌：大對子、大百老匯、同花 A、同花連張、中小對子；位置越後玩越多，一律加注或棄牌。", "inLanguage": "zh-TW", "mainEntityOfPage": "https://poker-gto-lab.pages.dev/learn/starting-hands-101/", "author": {"@type": "Organization", "name": "GTO 撲克學院｜Poker GTO Lab"}, "publisher": {"@type": "Organization", "name": "GTO 撲克學院｜Poker GTO Lab"}, "dateModified": "2026-12-11"}</script>
+</head>
+<body>
+  <div class="wrap">
+    <header class="topbar">
+      <a class="brand" href="../../#/home"><span class="brand-ic">♠</span><span>GTO 撲克學院</span></a>
+      <nav class="top-links" aria-label="快速導覽">
+        <a href="../../learn/">54 堂圖解課</a>
+        <a href="../../glossary/">260+ 術語辭典</a>
+        <a href="../../faq/">新手 FAQ</a>
+        <a href="../../#/ranges">74 組範圍表</a>
+        <a href="../../#/play">6 人 AI 實戰桌</a>
+      </nav>
+    </header>
+    <div class="crumb"><a href="../../#/home">首頁</a> / <a href="../">圖解課程</a> / 新手村</div><article class="hero"><span class="kicker">新手村 · 約 8 分鐘</span><h1>🃏 新手起手牌：哪些牌該玩？</h1><p class="lead">只玩約 15–25% 的好牌：大對子、大百老匯、同花 A、同花連張、中小對子；位置越後玩越多，一律加注或棄牌。</p><div class="cta-bar"><a class="btn primary" href="../../#/learn/starting-hands-101">▶ 在互動課室讀完整圖解＋隨堂測驗</a><a class="btn" href="../../#/quiz?topic=starting-hands-101">🎯 刷本課練習題</a></div></article><section class="card"><h2>本課核心重點</h2><ul class="kp-list"><li>起手牌六大類：大對子、大百老匯、同花 A、同花連張、中小對子、垃圾牌；前五類才值得玩。</li><li>同花只比不同花多約 1.5–3.5% 勝率；9♠ 3♠ 這種牌即使同花，仍然是垃圾牌。</li><li>位置越後面可以玩越多：本站基準 UTG 開約 17%、BTN 開約 45%。</li><li>新手整體只玩約 15–25% 的手牌；前面沒人入池時「加注或棄牌」，不要溜入（Limp）。</li><li>面對別人加注要更緊：AJo、KQo 這類牌最怕被 AK、AQ 壓制（Domination）。</li></ul></section><section class="card"><h2>課程精華導讀</h2><div class="pill-row" style="margin-bottom:14px"><span class="pill">1. 為什麼要挑牌？</span><span class="pill">2. 起手牌六大分類</span><span class="pill">3. 同花差多少？連張為什麼有價值？</span><span class="pill">4. 位置越後面，可以玩越多</span><span class="pill">5. 新手紀律：15–25%、加注或棄牌、不要溜入</span><span class="pill">💡 觀念分析與迷思破解：為什麼「只要看到 A 或 K/Q/J 就想玩」是新手最大的破財陷阱？</span><span class="pill">6. 下一步</span></div><p>起手牌的差距在翻牌前就決定了一大半。下表是各手牌對上「一手隨機牌」打到河牌的平均勝率（本站以 40 萬次模擬驗算）：</p><p>勝率只是起點，真正的問題是「中了以後能不能贏大池」。例如 KJo 中了頂對 K，常常輸給 AK ；這種「同一張大牌、但踢腳比較小」被壓著打的情況叫 壓制（Domination） ，是新手輸大池最常見的原因。</p><p>點開下面的 13×13 分級圖，看看每一格屬於哪一級：</p><p>同花牌常被新手高估。實際上，同花只比同點數的不同花牌多一點點勝率（對隨機牌）：</p><p>在 UTG 開池，後面還有 5 個人可能拿到更好的牌，翻牌後還常常要先說話；在 BTN 開池，只剩兩個盲注，翻牌後每條街都最後行動。所以同一手牌，位置越後面越好打：</p><p>比較一下 UTG 與 BTN 的開池範圍：</p></section><nav class="pager"><a class="btn" href="../reading-board/">← 上一課：看懂牌面：成牌、聽牌與堅果</a><a class="btn" href="../beginner-strategy/">下一課：新手必學的 10 條基本策略 →</a></nav>
+    <footer class="footer">
+      <span>♠ GTO 撲克學院（Poker GTO Lab）— 繁體中文德州撲克 GTO 策略與機率教學室</span>
+      <span><a href="../../#/pro">Pro 進階方案</a> · <a href="../../#/legal/terms">非博弈聲明</a> · <a href="../../#/legal/privacy">隱私權政策</a></span>
+    </footer>
+  </div>
+</body>
+</html>

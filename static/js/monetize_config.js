@@ -1,23 +1,84 @@
 /**
- * GTO 撲克學院（獨立版）— 導流追蹤（GA4 / UTM）與金流設定檔
+ * GTO 撲克學院（獨立版）— 網域、分析追蹤（GA4 / Clarity）、Freemium Pro 方案與 Supabase 設定檔
  *
- * 【上線前只要改這個檔案！】
- * 1. 去 https://analytics.google.com/ 建立 GA4 資源，把 Measurement ID（G-XXXXXXXXXX）貼到 ga4MeasurementId。
- * 2. 去 https://portaly.cc/（傳送門）建立免費創作者頁面與數位商品，把商品網址貼到下方 portalyUrl / products[].url。
- * 3. 申請 GTO Wizard / Hand2Note / PokerTracker 4 官方聯盟計畫後，把專屬推廣連結貼到 affiliates[].url。
- * 4. 改完後跑 `python3 tools/build_github_pages.py` 再推到你的獨立 GitHub Repo 即可生效！
+ * 【上線與開啟收費只要改這個檔案！】
+ * 1. siteUrl：綁定獨立網域後改為 'https://你的網域.tw'，執行 build_github_pages.py 會自動同步所有 SEO canonical 與 sitemap.xml。
+ * 2. supabase：至 https://supabase.com 建立免費專案後，貼上 Project URL 與 anon public key，並執行 supabase/schema.sql。
+ * 3. pro.gateEnabled：設定好 Supabase 與付款連結後，改成 true 即正式啟用 Freemium 鎖定（開發測試可在網址加 ?pro_gate=1 預覽）。
+ * 4. 改完後跑 `python3 tools/build_github_pages.py` 驗證並部署即可生效！
  */
 (function () {
   'use strict';
   const GTO = (window.GTO = window.GTO || {});
 
   GTO.MONETIZE_CONFIG = {
+    // ── 0. 正式網站網域（供 SEO 預渲染 canonical 與 sitemap.xml 使用）──
+    siteUrl: 'https://poker-gto-lab.pages.dev',
+
     // ── 1. Google Analytics 4 追蹤碼（留空或保留 G-XXXXXXXXXX 時不載入）──
     ga4MeasurementId: 'G-B8GN60K9V5',
 
-    // ── 1b. Microsoft Clarity 熱圖與操作錄影（免費、無流量上限；留空時不載入）──
-    //      至 https://clarity.ms/ 建立專案後，把 Project ID（例如 'p1a2b3c4d5'）貼到下方即可自動啟用
+    // ── 1b. Microsoft Clarity 熱圖與操作錄影（免費；留空時不載入）──
     clarityProjectId: '',
+
+    // ── 1c. Supabase 帳號登入與雲端進度同步（留空時自動維持純本機模式，零報錯）──
+    supabase: {
+      url: '',      // 例如 'https://xxxxxxxxxxxx.supabase.co'
+      anonKey: '',  // Project Settings -> API -> anon public key
+    },
+
+    // ── 1d. Freemium Pro 鎖定規格與金流設定 ──
+    pro: {
+      // false = 鋪路期（全站先開放使用，#/pro 頁面可預覽方案；網址加 ?pro_gate=1 可隨時預覽鎖定畫面）
+      // true  = 正式啟用 Freemium 鎖定（新手村/基礎課/5組RFI/術語/FAQ/計算機/每日限量練習永遠免費）
+      gateEnabled: false,
+      freeStages: ['beginner', 'basics'],
+      freeScenarioIds: ['rfi_utg', 'rfi_hj', 'rfi_co', 'rfi_btn', 'rfi_sb'],
+      dailyFreeQuizLimit: 15,
+      dailyFreeArenaHands: 10,
+      earlyBirdCoupon: 'EARLYBIRD',
+      // 台灣金流（Portaly 買斷早鳥版 / 兌換序號模式）
+      portalyProUrl: 'https://portaly.cc/pokergtolab',
+      // 全球信用卡訂閱（Lemon Squeezy Checkout URL；系統會自動附帶 user_id 與 email 供 Webhook 自動開通）
+      lemonMonthlyUrl: '',
+      lemonYearlyUrl: '',
+      lemonCustomerPortalUrl: '',
+      plans: [
+        {
+          id: 'pro_earlybird_lifetime',
+          provider: 'portaly',
+          badge: '🔥 創始早鳥・最推薦',
+          tone: 'mint',
+          title: 'Pro 早鳥一次買斷（Portaly 台灣金流）',
+          price: 'NT$ 990',
+          period: '一次付費・無月費壓力',
+          desc: '支援台灣信用卡、LINE Pay 與超商付款（代開發票）。付款後收到專屬兌換碼，於本站一鍵輸入立即永久解鎖全站 Pro 功能！',
+          cta: '透過 Portaly 搶早鳥買斷 →',
+        },
+        {
+          id: 'pro_monthly',
+          provider: 'lemon_monthly',
+          badge: '彈性月付',
+          tone: 'cobalt',
+          title: 'Pro 月費訂閱（Lemon Squeezy）',
+          price: 'NT$ 199',
+          period: '/ 月・隨時一鍵取消',
+          desc: '支援全球信用卡與 Apple Pay，自動處理稅務與發票。付款完成後系統透過 Webhook 10 秒內自動開通你的雲端 Pro 帳號。',
+          cta: '訂閱 Pro 月費方案 →',
+        },
+        {
+          id: 'pro_yearly',
+          provider: 'lemon_yearly',
+          badge: '省 37%・進階首選',
+          tone: 'gold',
+          title: 'Pro 年費訂閱（Lemon Squeezy）',
+          price: 'NT$ 1,490',
+          period: '/ 年（平均 NT$ 124/月）',
+          desc: '解鎖全部 54 堂課、74 組現金桌＋MTT 範圍表、無限 6 人 AI 實戰桌與跨裝置雲端同步，適合長期備戰現金桌與錦標賽玩家。',
+          cta: '訂閱 Pro 年費方案 →',
+        },
+      ],
+    },
 
     // ── 2. 你的 IG / YouTube 頻道連結 ──
     social: {
@@ -25,20 +86,18 @@
       igUrl: 'https://www.instagram.com/pokergtolab/',
       youtubeUrl: 'https://www.youtube.com/@pokergtolab',
       portalyHomeUrl: 'https://portaly.cc/pokergtolab',
-      // 選填：填入客服信箱後，#/feedback（靜態站外自動寄信）與 #/legal/about 將自動啟用電子郵件聯絡管道
       contactEmail: 'pokergtolab.tw@gmail.com',
     },
 
-    // ── 2b. 營運團隊與稅籍揭露設定（單月營收未達起徵點免辦稅籍時，businessName 與 taxId 請留空；切勿填寫未登記之公司名稱以免觸犯公司法第 19 條。未來取得統編後填入即自動於全站頁尾揭露）──
+    // ── 2b. 營運團隊與稅籍揭露設定 ──
     business: {
       operatorLabel: 'GTO 撲克學院（Poker GTO Lab）獨立開發團隊',
       businessName: '',
       taxId: '',
-      lastUpdated: '2026-11-25',
+      lastUpdated: '2026-12-11',
     },
 
     // ── 3. Portaly 數位商品與贊助（台灣支援信用卡 / LINE Pay / 超商）──
-    //    備註：核心 54 堂課、40 組範圍表、6 人 AI 桌與 11 種練習皆維持免費開放吸粉
     products: [
       {
         id: 'pack_postflop_cards',
@@ -50,24 +109,13 @@
         cta: '前往 Portaly 查看詳情 →',
         url: 'https://portaly.cc/pokergtolab/product/WwvCQQgIc04HyWfbuMVu',
       },
-      // 暫緩開放：等頻道流量穩定後再上架 Portaly 並取消註解
-      // {
-      //   id: 'service_hand_review',
-      //   badge: '深度覆盤',
-      //   tone: 'coral',
-      //   title: '實戰關鍵手牌 1 對 1 GTO 健檢報告',
-      //   price: 'NT$ 690',
-      //   desc: '投稿你最糾結的 3 手實戰牌局，搭配 GTO Solver 與低級別剝削視角產出專屬文字＋圖解覆盤報告，幫你直接抓出最燒錢的 EV 漏洞。',
-      //   cta: '預約手牌健檢（Portaly）→',
-      //   url: 'https://portaly.cc/pokergtolab',
-      // },
       {
         id: 'tip_coffee',
-        badge: '免費工具贊助',
+        badge: '支持學院營運',
         tone: 'gold',
-        title: '請站長喝杯咖啡・支持學院永久免費更新',
+        title: '請站長喝杯咖啡・支持學院持續更新',
         price: '隨喜贊助',
-        desc: '本網站 54 堂課、40 組範圍矩陣與 6 人 AI 練習桌皆免費開放、無彈窗廣告。如果這個工具曾幫你省下一個 Buy-in，歡迎小額贊助支持開發！',
+        desc: '本網站基礎課程、術語百科與每日模擬練習永久免費開放、無彈窗廣告。如果這個工具曾幫你省下一個 Buy-in，歡迎小額贊助支持主機與開發！',
         cta: '透過 Portaly 小額贊助 →',
         url: 'https://portaly.cc/pokergtolab/support',
       },

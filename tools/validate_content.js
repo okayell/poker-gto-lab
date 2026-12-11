@@ -112,7 +112,7 @@ function checkRoute(where, href) {
   const sub = segs[1] || '';
   const ok = (() => {
     switch (page) {
-      case 'home': case 'tools': case 'stats': case 'feedback': case 'play': case 'replay': case 'resources': return true;
+      case 'home': case 'tools': case 'stats': case 'feedback': case 'play': case 'replay': case 'resources': case 'pro': return true;
       case 'legal': return ['', 'terms', 'privacy', 'refund', 'about'].includes(sub);
       case 'learn': case 'theory': return !sub || lessonIds.has(sub);
       case 'ranges': return !sub || !!scenarios[sub];

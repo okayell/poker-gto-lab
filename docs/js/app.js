@@ -27,11 +27,12 @@
     { id: 'tools', href: '#/tools', icon: '🧮', label: '工具', drawer: true, desc: '勝率、MDF、EV 與 SPR 計算機' },
     { id: 'wiki', href: '#/wiki', icon: '📖', label: '百科', drawer: true, desc: '260+ 術語、FAQ、技巧與速查表' },
     { id: 'stats', href: '#/stats', icon: '📈', label: '進度', drawer: true, desc: '課程完成度、成就徽章與錯題本' },
+    { id: 'pro', href: '#/pro', icon: '👑', label: 'Pro 方案', mLabel: 'Pro', drawer: true, desc: '解鎖全套課程、74 組範圍表與雲端同步' },
     { id: 'resources', href: '#/resources', icon: '⚡', label: '進階資源', mLabel: '資源', drawer: true, desc: '翻後 30 招隨身卡與進階訓練工具' },
     { id: 'feedback', href: '#/feedback', icon: '💬', label: '意見回饋', mLabel: '回饋', drawer: true, desc: '問題回報、勘誤與功能許願' },
   ];
   const NAV_ALIAS = { theory: 'learn', glossary: 'wiki' };
-  const DRAWER_IDS = new Set(['replay', 'tools', 'wiki', 'stats', 'resources', 'feedback', 'legal']);
+  const DRAWER_IDS = new Set(['replay', 'tools', 'wiki', 'stats', 'pro', 'resources', 'feedback', 'legal']);
 
   function closeMobileDrawer() {
     const dr = document.getElementById('mobileMoreDrawer');
@@ -199,7 +200,7 @@
     root.innerHTML =
       '<section class="home-hero">' +
         '<div class="hh-main">' +
-          '<span class="hero-badge">♠ 免費 · 繁體中文 · 💵 現金桌 ＋ 🏆 MTT 錦標賽雙模式</span>' +
+          '<span class="hero-badge">♠ 免費入門 · 繁體中文 · 💵 現金桌 ＋ 🏆 MTT 錦標賽雙模式</span>' +
           '<h1>學會德州撲克，<br>從這裡開始。</h1>' +
           '<p class="hero-sub">' + lessonsN + ' 堂圖解課程、' + (GTO.QUIZ_MODES || []).length + ' 種無限隨機練習、' + totalRangesN + ' 張 6 人桌 GTO 範圍表（含 100bb 現金桌 ＆ 10–40bb MTT 含 Ante）與 ' + termsN + ' 個術語解釋。<br>完全新手也能一步一步學會，每天 15 分鐘就有感。</p>' +
           '<div class="hero-ctas">' + heroCtas + '</div>' +
@@ -519,15 +520,26 @@
         });
       }
     };
-    GTO.renderGrid(wrap.querySelector('#mainGrid'), sc, { simple: rangeState.simple, selectedHand: rangeState.hand, onSelect: onSel });
+    const scLocked = GTO.Pro && !GTO.Pro.canAccessScenario(sc.id);
+    if (scLocked) {
+      wrap.querySelector('#mainGrid').innerHTML = GTO.Pro.lockCardHtml({
+        title: '🔒 「' + sc.title + '」為 Pro 進階範圍表',
+        detail: '6 人桌 5 大位置開池（RFI）範圍表永久免費開放；升級 Pro 立即解鎖全部 74 組範圍矩陣（含 vs RFI、vs 3-Bet、vs 4-Bet 與 34 組 MTT 含 Ante 範圍）！',
+        backHref: '#/ranges/rfi_btn',
+        backLabel: '← 回到免費 BTN 開池表',
+      });
+      wrap.querySelector('#handInspector').innerHTML = '<div class="muted" style="padding:14px">升級 Pro 即可點擊檢視此範圍表內全部 169 手牌解析與混合頻率。</div>';
+    } else {
+      GTO.renderGrid(wrap.querySelector('#mainGrid'), sc, { simple: rangeState.simple, selectedHand: rangeState.hand, onSelect: onSel });
+    }
 
     const cmpCard = wrap.querySelector('#cmpCard');
-    cmpCard.hidden = !rangeState.compare;
-    if (rangeState.compare) {
+    cmpCard.hidden = !rangeState.compare || scLocked;
+    if (rangeState.compare && !scLocked) {
       wrap.querySelector('#cmpSel').value = rangeState.compareId;
       GTO.renderGrid(wrap.querySelector('#cmpGrid'), GTO.getScenario(rangeState.compareId), { simple: rangeState.simple, selectedHand: rangeState.hand, onSelect: onSel });
     }
-    renderHandInspector(wrap.querySelector('#handInspector'), sc, rangeState.hand);
+    if (!scLocked) renderHandInspector(wrap.querySelector('#handInspector'), sc, rangeState.hand);
 
     if (sc.id !== lastTrackedRangeScId && GTO.Monetize && GTO.Monetize.trackEvent) {
       lastTrackedRangeScId = sc.id;
@@ -926,26 +938,6 @@
       );
     }).join('') : '<div class="muted" style="padding:18px 0">🎉 目前沒有錯題紀錄！快去「隨機測驗練習」挑戰幾題吧！</div>';
 
-    const canDownloadDist = GTO.isLocalServer ? GTO.isLocalServer() : false;
-    const distCardHtml = canDownloadDist ? (
-      '<div class="card" style="margin-top:18px" id="share-export">' +
-        '<h3>📦 外部電腦離線版下載 ＆ 30 秒免費公開架站（分享給非 Google 朋友）</h3>' +
-        '<p class="muted" style="margin:6px 0 14px">本工具為 100% 純前端架構（零內部套件依賴），已為您打包好兩種外部版本，朋友無須安裝任何環境即可使用：</p>' +
-        '<div class="stats-grid">' +
-          '<div style="background:var(--surface-sub);border:1px solid var(--border-strong);border-radius:12px;padding:16px">' +
-            '<strong>📄 方式一：單一 HTML 檔免安裝離線版（最簡單）</strong>' +
-            '<p class="muted" style="margin:6px 0 12px">將全部 54 堂課、40 張範圍表與 14 種練習模式濃縮成<strong>單一 `.html` 檔（約 1.5 MB）</strong>。直接傳 LINE / Email 給朋友，電腦或手機<strong>點兩下就能離線打開</strong>！</p>' +
-            '<a class="btn primary" href="/download/single" download="GTO_Poker_Academy_Standalone.html">⬇️ 下載單一 HTML 免安裝版 (.html)</a>' +
-          '</div>' +
-          '<div style="background:var(--surface-sub);border:1px solid var(--border-strong);border-radius:12px;padding:16px">' +
-            '<strong>🌐 方式二：完整網站與 PWA 部署包（30 秒免費架成公開網站）</strong>' +
-            '<p class="muted" style="margin:6px 0 12px">內含完整靜態網站、手機「加入主畫面」PWA 設定與 Windows/Mac 啟動腳本。將此 ZIP 直接拖進 <strong>Cloudflare Pages</strong> 或 <strong>Netlify Drop</strong> 即可免費獲得永久公開 `https://` 網址！</p>' +
-            '<a class="btn" href="/download/zip" download="GTO_Poker_Academy_Web_Package.zip">📦 下載網站部署與離線安裝包 (.zip)</a>' +
-          '</div>' +
-        '</div>' +
-      '</div>'
-    ) : '';
-
     const arenaStats = p.arenaStats || { handsPlayed: 0, totalProfitBb: 0, totalDecisions: 0, goodDecisions: 0, leaks: {} };
     const leakList = Object.values(arenaStats.leaks || {}).sort((a, b) => b.evLossBb - a.evLossBb);
     const leakRows = leakList.length ? leakList.map((item, idx) => {
@@ -1018,8 +1010,7 @@
           (mistakes.length ? '<button type="button" class="btn-xs" id="clearMistakesBtn">清空錯題本</button>' : '') +
         '</div>' +
         '<div class="mistake-list">' + mistakeHtml + '</div>' +
-      '</div>' +
-      distCardHtml;
+      '</div>';
 
     const expBtn = root.querySelector('#exportProgressBtn');
     if (expBtn) {
@@ -1129,6 +1120,7 @@
       } else if (page === 'wiki') GTO.renderWikiPage(main, sub || 'glossary', query, extra);
       else if (page === 'tools') renderToolsPage(main);
       else if (page === 'stats') renderStatsPage(main);
+      else if (page === 'pro') { if (GTO.Pro) GTO.Pro.renderProPage(main); }
       else if (page === 'resources') { if (GTO.Monetize) GTO.Monetize.renderResourcesPage(main); }
       else if (page === 'legal') { if (GTO.Legal) GTO.Legal.renderLegalPage(main, sub); }
       else if (page === 'feedback') GTO.renderFeedbackPage(main);

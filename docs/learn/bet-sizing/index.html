@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b0f14">
+  <title>下注尺度理論：小注、超池注與幾何下注｜德州撲克圖解課｜GTO 撲克學院｜Poker GTO Lab</title>
+  <meta name="description" content="下注尺度理論：小注、超池注與幾何下注：範圍優勢大、但堅果不多時用小注高頻；握有堅果優勢時用大注或超池注；幾何下注讓籌碼在河牌剛好打完。">
+  <link rel="canonical" href="https://poker-gto-lab.pages.dev/learn/bet-sizing/">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="GTO 撲克學院｜Poker GTO Lab">
+  <meta property="og:title" content="下注尺度理論：小注、超池注與幾何下注｜德州撲克圖解課｜GTO 撲克學院｜Poker GTO Lab">
+  <meta property="og:description" content="下注尺度理論：小注、超池注與幾何下注：範圍優勢大、但堅果不多時用小注高頻；握有堅果優勢時用大注或超池注；幾何下注讓籌碼在河牌剛好打完。">
+  <meta property="og:url" content="https://poker-gto-lab.pages.dev/learn/bet-sizing/">
+  <style>:root{--bg:#0b0f14;--card:#131a23;--card2:#18222e;--border:rgba(255,255,255,.1);--text:#edf2f7;--muted:#9aa8b8;--accent:#26b88a;--accent2:#5be2b5;--coral:#f06449;--gold:#f59e0b}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:radial-gradient(circle at 85% 0%,rgba(38,184,138,.12),transparent 45%),var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;line-height:1.72;min-height:100vh}
+a{color:var(--accent2);text-decoration:none}
+a:hover{text-decoration:underline}
+.wrap{max-width:860px;margin:0 auto;padding:24px 18px 64px}
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 0 22px;border-bottom:1px solid var(--border);margin-bottom:26px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:18px;color:#fff}
+.brand-ic{width:34px;height:34px;border-radius:10px;background:rgba(38,184,138,.16);border:1px solid rgba(38,184,138,.45);display:inline-flex;align-items:center;justify-content:center;color:var(--accent2)}
+.top-links{display:flex;gap:14px;font-size:14px;font-weight:600;flex-wrap:wrap}
+.crumb{font-size:13px;color:var(--muted);margin-bottom:14px}
+.crumb a{color:var(--muted)}
+.hero{background:var(--card);border:1px solid var(--border);border-radius:18px;padding:26px 24px;margin-bottom:22px}
+.kicker{display:inline-block;background:rgba(38,184,138,.15);border:1px solid rgba(38,184,138,.4);color:var(--accent2);font-size:12px;font-weight:800;padding:4px 12px;border-radius:99px;margin-bottom:12px}
+h1{font-size:clamp(24px,4vw,34px);line-height:1.28;color:#fff;margin-bottom:12px}
+.lead{color:#cfd9e5;font-size:16px}
+.cta-bar{display:flex;gap:12px;flex-wrap:wrap;margin-top:18px}
+.btn{display:inline-flex;align-items:center;gap:8px;padding:11px 20px;border-radius:12px;font-weight:800;font-size:15px;border:1px solid var(--border);background:var(--card2);color:#fff}
+.btn.primary{background:linear-gradient(135deg,#26b88a,#178a65);border-color:#39d6a4;color:#04150f}
+.btn:hover{text-decoration:none;filter:brightness(1.08)}
+.card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:22px 24px;margin-bottom:18px}
+.card h2{font-size:19px;color:#fff;margin-bottom:12px}
+.card p{margin-bottom:12px;color:#d6e0ec}
+.card p:last-child{margin-bottom:0}
+.kp-list{list-style:none;display:grid;gap:10px}
+.kp-list li{background:var(--card2);border-left:4px solid var(--accent);padding:10px 14px;border-radius:10px;color:#e6eef7}
+.analogy{background:rgba(245,158,11,.1);border:1px solid rgba(245,158,11,.35);border-radius:14px;padding:16px 18px;color:#fde68a;margin-bottom:18px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}
+.item-card{display:block;background:var(--card);border:1px solid var(--border);border-radius:14px;padding:14px 16px;color:var(--text)}
+.item-card:hover{border-color:rgba(38,184,138,.55);text-decoration:none}
+.item-card b{display:block;color:#fff;font-size:15px;margin-bottom:4px}
+.item-card small{color:var(--muted);font-size:13px;display:block;line-height:1.45}
+.pill-row{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.pill{display:inline-block;background:var(--card2);border:1px solid var(--border);border-radius:99px;padding:5px 12px;font-size:13px;color:#d6e0ec}
+.pager{display:flex;justify-content:space-between;gap:12px;margin-top:26px;flex-wrap:wrap}
+details.faq-item{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:16px 18px;margin-bottom:10px}
+details.faq-item summary{cursor:pointer;font-weight:800;color:#fff;font-size:16px;list-style:none}
+details.faq-item p{margin-top:10px;color:#cfd9e5;font-size:15px}
+.footer{margin-top:42px;padding-top:20px;border-top:1px solid var(--border);font-size:13px;color:var(--muted);display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px}
+</style>
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "Article", "headline": "下注尺度理論：小注、超池注與幾何下注", "description": "下注尺度理論：小注、超池注與幾何下注：範圍優勢大、但堅果不多時用小注高頻；握有堅果優勢時用大注或超池注；幾何下注讓籌碼在河牌剛好打完。", "inLanguage": "zh-TW", "mainEntityOfPage": "https://poker-gto-lab.pages.dev/learn/bet-sizing/", "author": {"@type": "Organization", "name": "GTO 撲克學院｜Poker GTO Lab"}, "publisher": {"@type": "Organization", "name": "GTO 撲克學院｜Poker GTO Lab"}, "dateModified": "2026-12-11"}</script>
+</head>
+<body>
+  <div class="wrap">
+    <header class="topbar">
+      <a class="brand" href="../../#/home"><span class="brand-ic">♠</span><span>GTO 撲克學院</span></a>
+      <nav class="top-links" aria-label="快速導覽">
+        <a href="../../learn/">54 堂圖解課</a>
+        <a href="../../glossary/">260+ 術語辭典</a>
+        <a href="../../faq/">新手 FAQ</a>
+        <a href="../../#/ranges">74 組範圍表</a>
+        <a href="../../#/play">6 人 AI 實戰桌</a>
+      </nav>
+    </header>
+    <div class="crumb"><a href="../../#/home">首頁</a> / <a href="../">圖解課程</a> / 翻後系統</div><article class="hero"><span class="kicker">翻後系統 · 約 11 分鐘</span><h1>📐 下注尺度理論：小注、超池注與幾何下注</h1><p class="lead">範圍優勢大、但堅果不多時用小注高頻；握有堅果優勢時用大注或超池注；幾何下注讓籌碼在河牌剛好打完。</p><div class="cta-bar"><a class="btn primary" href="../../#/learn/bet-sizing">▶ 在互動課室讀完整圖解＋隨堂測驗</a><a class="btn" href="../../#/quiz?topic=bet-sizing">🎯 刷本課練習題</a></div></article><section class="card"><h2>本課核心重點</h2><ul class="kp-list"><li>小尺度下注（25%–33% 底池）：用於你有範圍優勢但想用廣泛合併範圍（Merged Range）下注時，逼對手防守 75%–80% 的過寬範圍。</li><li>大尺度與超池下注（75%–200% 底池 Overbet）：用於你有堅果優勢且對手範圍封頂（Capped）時，用極化範圍最大化堅果牌 EV 並獲得最高棄牌率。</li><li>幾何下注（Geometric Sizing）：當你希望在剩餘 N 條街用「每一街相同底池百分比」剛好把後手有效籌碼 S 全部推進底池 P 時，每街下注比例 r = [((2S + P) ÷ P)^(1/N) − 1] ÷ 2。</li><li>阻擋注（Block Bet，約 20%–30% 底池）：當你沒位置（OOP）拿中等牌力時，主動下小注自己定價，避免面對 IP 對手的大注。</li></ul></section><section class="card"><h2>課程精華導讀</h2><div class="pill-row" style="margin-bottom:14px"><span class="pill">1. 為什麼「半池（50% Pot）」不再是萬用答案？</span><span class="pill">2. 幾何下注尺度（Geometric Sizing）公式與速查表</span><span class="pill">3. 阻擋注（Block Bet）：OOP 拿中等牌力時自己定價</span><span class="pill">4. 牌例：對手範圍封頂時的轉牌超池</span><span class="pill">💡 觀念分析與迷思破解：下注大小不是看牌強弱，是看「牌面與範圍」</span></div><p>十年前的撲克書常教大家「不知道下多少就下 1/2 底池」，但現代 Solver 告訴我們，多數情境應該往兩端分化：</p><p>當你在翻牌圈或轉牌圈拿著超強價值牌（與對應的極化詐唬），目標是在河牌圈把對手剩餘籌碼 全部贏光（Stack-off） 時，最有效率的方式是讓 每一條街下注佔底池的比例都完全相同 （稱為幾何尺度 e-sizing ）。</p><p>因為每當你下注底池的 r 倍 並被跟注時，底池會變成原本的 (1 + 2r) 倍 ！若經過 N 條街 後，最終底池恰好等於「初始底池 P + 雙方後手籌碼 2S」，則：</p><p>你在河牌沒位置，拿一手「能贏詐唬、但怕對手下大注」的中等牌（例如第二對）。如果過牌，IP 對手可能下 75% 甚至超池，你很難跟；先主動下 20%–30% 底池 ，就能用便宜價格看到攤牌，還能從更差的牌拿到一點薄價值。</p><p>因為人類的直覺是「牌強 = 自信 = 籌碼推多一點」。或者覺得「詐唬 = 怕被抓 = 下大一點嚇跑別人」。這會讓你的下注尺寸變成你底牌的翻譯機。</p><p>你的下注大小應該由 「整個範圍」 來決定，而不是當下那一手牌。如果這個牌面你整體極強，你想把對手全下，你就需要幾何增長的大尺寸；如果這個牌面你只是想買便宜的棄牌率，你整個範圍就該下小注。你的強牌和詐唬牌，必須用 同一個尺寸 來隱藏彼此。</p></section><nav class="pager"><a class="btn" href="../postflop-bet-types/">← 上一課：翻後下注類型大全</a><a class="btn" href="../spr/">下一課：SPR（籌碼底池比）與籌碼承諾 →</a></nav>
+    <footer class="footer">
+      <span>♠ GTO 撲克學院（Poker GTO Lab）— 繁體中文德州撲克 GTO 策略與機率教學室</span>
+      <span><a href="../../#/pro">Pro 進階方案</a> · <a href="../../#/legal/terms">非博弈聲明</a> · <a href="../../#/legal/privacy">隱私權政策</a></span>
+    </footer>
+  </div>
+</body>
+</html>

@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b0f14">
+  <title>什麼是 GTO？納許均衡與不可剝削｜德州撲克圖解課｜GTO 撲克學院｜Poker GTO Lab</title>
+  <meta name="description" content="什麼是 GTO？納許均衡與不可剝削：GTO 是不怕被針對的平衡打法：對手怎麼調整都佔不到便宜，是看不懂對手時最安全的預設策略。">
+  <link rel="canonical" href="https://poker-gto-lab.pages.dev/learn/gto-intro/">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="GTO 撲克學院｜Poker GTO Lab">
+  <meta property="og:title" content="什麼是 GTO？納許均衡與不可剝削｜德州撲克圖解課｜GTO 撲克學院｜Poker GTO Lab">
+  <meta property="og:description" content="什麼是 GTO？納許均衡與不可剝削：GTO 是不怕被針對的平衡打法：對手怎麼調整都佔不到便宜，是看不懂對手時最安全的預設策略。">
+  <meta property="og:url" content="https://poker-gto-lab.pages.dev/learn/gto-intro/">
+  <style>:root{--bg:#0b0f14;--card:#131a23;--card2:#18222e;--border:rgba(255,255,255,.1);--text:#edf2f7;--muted:#9aa8b8;--accent:#26b88a;--accent2:#5be2b5;--coral:#f06449;--gold:#f59e0b}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:radial-gradient(circle at 85% 0%,rgba(38,184,138,.12),transparent 45%),var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;line-height:1.72;min-height:100vh}
+a{color:var(--accent2);text-decoration:none}
+a:hover{text-decoration:underline}
+.wrap{max-width:860px;margin:0 auto;padding:24px 18px 64px}
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 0 22px;border-bottom:1px solid var(--border);margin-bottom:26px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:18px;color:#fff}
+.brand-ic{width:34px;height:34px;border-radius:10px;background:rgba(38,184,138,.16);border:1px solid rgba(38,184,138,.45);display:inline-flex;align-items:center;justify-content:center;color:var(--accent2)}
+.top-links{display:flex;gap:14px;font-size:14px;font-weight:600;flex-wrap:wrap}
+.crumb{font-size:13px;color:var(--muted);margin-bottom:14px}
+.crumb a{color:var(--muted)}
+.hero{background:var(--card);border:1px solid var(--border);border-radius:18px;padding:26px 24px;margin-bottom:22px}
+.kicker{display:inline-block;background:rgba(38,184,138,.15);border:1px solid rgba(38,184,138,.4);color:var(--accent2);font-size:12px;font-weight:800;padding:4px 12px;border-radius:99px;margin-bottom:12px}
+h1{font-size:clamp(24px,4vw,34px);line-height:1.28;color:#fff;margin-bottom:12px}
+.lead{color:#cfd9e5;font-size:16px}
+.cta-bar{display:flex;gap:12px;flex-wrap:wrap;margin-top:18px}
+.btn{display:inline-flex;align-items:center;gap:8px;padding:11px 20px;border-radius:12px;font-weight:800;font-size:15px;border:1px solid var(--border);background:var(--card2);color:#fff}
+.btn.primary{background:linear-gradient(135deg,#26b88a,#178a65);border-color:#39d6a4;color:#04150f}
+.btn:hover{text-decoration:none;filter:brightness(1.08)}
+.card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:22px 24px;margin-bottom:18px}
+.card h2{font-size:19px;color:#fff;margin-bottom:12px}
+.card p{margin-bottom:12px;color:#d6e0ec}
+.card p:last-child{margin-bottom:0}
+.kp-list{list-style:none;display:grid;gap:10px}
+.kp-list li{background:var(--card2);border-left:4px solid var(--accent);padding:10px 14px;border-radius:10px;color:#e6eef7}
+.analogy{background:rgba(245,158,11,.1);border:1px solid rgba(245,158,11,.35);border-radius:14px;padding:16px 18px;color:#fde68a;margin-bottom:18px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}
+.item-card{display:block;background:var(--card);border:1px solid var(--border);border-radius:14px;padding:14px 16px;color:var(--text)}
+.item-card:hover{border-color:rgba(38,184,138,.55);text-decoration:none}
+.item-card b{display:block;color:#fff;font-size:15px;margin-bottom:4px}
+.item-card small{color:var(--muted);font-size:13px;display:block;line-height:1.45}
+.pill-row{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.pill{display:inline-block;background:var(--card2);border:1px solid var(--border);border-radius:99px;padding:5px 12px;font-size:13px;color:#d6e0ec}
+.pager{display:flex;justify-content:space-between;gap:12px;margin-top:26px;flex-wrap:wrap}
+details.faq-item{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:16px 18px;margin-bottom:10px}
+details.faq-item summary{cursor:pointer;font-weight:800;color:#fff;font-size:16px;list-style:none}
+details.faq-item p{margin-top:10px;color:#cfd9e5;font-size:15px}
+.footer{margin-top:42px;padding-top:20px;border-top:1px solid var(--border);font-size:13px;color:var(--muted);display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px}
+</style>
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "Article", "headline": "什麼是 GTO？納許均衡與不可剝削", "description": "什麼是 GTO？納許均衡與不可剝削：GTO 是不怕被針對的平衡打法：對手怎麼調整都佔不到便宜，是看不懂對手時最安全的預設策略。", "inLanguage": "zh-TW", "mainEntityOfPage": "https://poker-gto-lab.pages.dev/learn/gto-intro/", "author": {"@type": "Organization", "name": "GTO 撲克學院｜Poker GTO Lab"}, "publisher": {"@type": "Organization", "name": "GTO 撲克學院｜Poker GTO Lab"}, "dateModified": "2026-12-11"}</script>
+</head>
+<body>
+  <div class="wrap">
+    <header class="topbar">
+      <a class="brand" href="../../#/home"><span class="brand-ic">♠</span><span>GTO 撲克學院</span></a>
+      <nav class="top-links" aria-label="快速導覽">
+        <a href="../../learn/">54 堂圖解課</a>
+        <a href="../../glossary/">260+ 術語辭典</a>
+        <a href="../../faq/">新手 FAQ</a>
+        <a href="../../#/ranges">74 組範圍表</a>
+        <a href="../../#/play">6 人 AI 實戰桌</a>
+      </nav>
+    </header>
+    <div class="crumb"><a href="../../#/home">首頁</a> / <a href="../">圖解課程</a> / GTO 核心</div><article class="hero"><span class="kicker">GTO 核心 · 約 10 分鐘</span><h1>♟️ 什麼是 GTO？納許均衡與不可剝削</h1><p class="lead">GTO 是不怕被針對的平衡打法：對手怎麼調整都佔不到便宜，是看不懂對手時最安全的預設策略。</p><div class="cta-bar"><a class="btn primary" href="../../#/learn/gto-intro">▶ 在互動課室讀完整圖解＋隨堂測驗</a><a class="btn" href="../../#/quiz?topic=gto-intro">🎯 刷本課練習題</a></div></article><section class="card"><h2>本課核心重點</h2><ul class="kp-list"><li>GTO（Game Theory Optimal，賽局理論最優）即兩人零和賽局中的「納許均衡」：當你採取 GTO 策略時，任何對手無論怎麼調整都無法剝削你。</li><li>無差異原則（Indifference Principle）：透過精確控制自己的價值與詐唬比例，讓對手的邊緣抓詐牌（Bluff Catcher）「跟注 EV = 棄牌 EV = 0」。</li><li>混合策略（Mixed Strategy）：同一手牌以例如 50% 加注、50% 跟注執行，是因為兩個動作 EV 幾乎相同，混合能讓你在不同行動分支（Nodes）都保有足夠的強牌與牌面覆蓋。</li><li>GTO 是你的「防禦基準線（Baseline）」，當觀察到對手有明顯偏離時，再主動偏離 GTO 進行最大化剝削（Exploit）。</li></ul></section><section class="card"><h2>課程精華導讀</h2><div class="pill-row" style="margin-bottom:14px"><span class="pill">1. 納許均衡（Nash Equilibrium）與「不可被剝削」</span><span class="pill">2. 無差異原則（Indifference Principle）：GTO 的數學靈魂</span><span class="pill">3. 為什麼 Solver 會出現「50% 加注 / 50% 跟注」的混合策略？</span><span class="pill">4. 觀念分析：學 GTO 不是要你變成機器人，而是建立「防身基準線」</span><span class="pill">5. 關於 GTO 的三個常見誤解</span></div><p>GTO（Game Theory Optimal） 的理論基礎是諾貝爾獎得主約翰·納許（John Nash）提出的 納許均衡 ：一組策略組合中， 沒有任何一方能透過單方面改變自己的策略而獲得更高期望值 。在 雙人零和遊戲 （例如單挑底池）裡，均衡策略還有一個關鍵性質：不管對手怎麼打，你的期望值都不會低於均衡值——這就是「不可被剝削」。</p><p>用大家最熟悉的「剪刀、石頭、布」來比喻：</p><p>為什麼 GTO 要在河牌詐唬？為什麼防守要算 MDF？答案都是為了達成 「讓對手的邊緣行動無差異（Indifferent）」 ！</p><p>看範圍表時，你常看到某些格子一半紅、一半綠。為什麼 Solver 不乾脆選 EV 比較高的那個動作 100% 執行？</p></section><nav class="pager"><a class="btn" href="../outs-odds/">← 上一課：Outs 與聽牌機率：二四法則完整教學</a><a class="btn" href="../mdf-alpha/">下一課：MDF 與 Alpha：防守頻率與詐唬成功率 →</a></nav>
+    <footer class="footer">
+      <span>♠ GTO 撲克學院（Poker GTO Lab）— 繁體中文德州撲克 GTO 策略與機率教學室</span>
+      <span><a href="../../#/pro">Pro 進階方案</a> · <a href="../../#/legal/terms">非博弈聲明</a> · <a href="../../#/legal/privacy">隱私權政策</a></span>
+    </footer>
+  </div>
+</body>
+</html>

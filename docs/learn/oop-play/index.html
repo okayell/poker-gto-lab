@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b0f14">
+  <title>沒位置（OOP）怎麼打｜德州撲克圖解課｜GTO 撲克學院｜Poker GTO Lab</title>
+  <meta name="description" content="沒位置（OOP）怎麼打：沒位置要以過牌為主、過牌範圍裡藏強牌，再用過牌加注反擊；每次過牌後都要清楚分出棄、跟、加三種牌。">
+  <link rel="canonical" href="https://poker-gto-lab.pages.dev/learn/oop-play/">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="GTO 撲克學院｜Poker GTO Lab">
+  <meta property="og:title" content="沒位置（OOP）怎麼打｜德州撲克圖解課｜GTO 撲克學院｜Poker GTO Lab">
+  <meta property="og:description" content="沒位置（OOP）怎麼打：沒位置要以過牌為主、過牌範圍裡藏強牌，再用過牌加注反擊；每次過牌後都要清楚分出棄、跟、加三種牌。">
+  <meta property="og:url" content="https://poker-gto-lab.pages.dev/learn/oop-play/">
+  <style>:root{--bg:#0b0f14;--card:#131a23;--card2:#18222e;--border:rgba(255,255,255,.1);--text:#edf2f7;--muted:#9aa8b8;--accent:#26b88a;--accent2:#5be2b5;--coral:#f06449;--gold:#f59e0b}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:radial-gradient(circle at 85% 0%,rgba(38,184,138,.12),transparent 45%),var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;line-height:1.72;min-height:100vh}
+a{color:var(--accent2);text-decoration:none}
+a:hover{text-decoration:underline}
+.wrap{max-width:860px;margin:0 auto;padding:24px 18px 64px}
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 0 22px;border-bottom:1px solid var(--border);margin-bottom:26px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:18px;color:#fff}
+.brand-ic{width:34px;height:34px;border-radius:10px;background:rgba(38,184,138,.16);border:1px solid rgba(38,184,138,.45);display:inline-flex;align-items:center;justify-content:center;color:var(--accent2)}
+.top-links{display:flex;gap:14px;font-size:14px;font-weight:600;flex-wrap:wrap}
+.crumb{font-size:13px;color:var(--muted);margin-bottom:14px}
+.crumb a{color:var(--muted)}
+.hero{background:var(--card);border:1px solid var(--border);border-radius:18px;padding:26px 24px;margin-bottom:22px}
+.kicker{display:inline-block;background:rgba(38,184,138,.15);border:1px solid rgba(38,184,138,.4);color:var(--accent2);font-size:12px;font-weight:800;padding:4px 12px;border-radius:99px;margin-bottom:12px}
+h1{font-size:clamp(24px,4vw,34px);line-height:1.28;color:#fff;margin-bottom:12px}
+.lead{color:#cfd9e5;font-size:16px}
+.cta-bar{display:flex;gap:12px;flex-wrap:wrap;margin-top:18px}
+.btn{display:inline-flex;align-items:center;gap:8px;padding:11px 20px;border-radius:12px;font-weight:800;font-size:15px;border:1px solid var(--border);background:var(--card2);color:#fff}
+.btn.primary{background:linear-gradient(135deg,#26b88a,#178a65);border-color:#39d6a4;color:#04150f}
+.btn:hover{text-decoration:none;filter:brightness(1.08)}
+.card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:22px 24px;margin-bottom:18px}
+.card h2{font-size:19px;color:#fff;margin-bottom:12px}
+.card p{margin-bottom:12px;color:#d6e0ec}
+.card p:last-child{margin-bottom:0}
+.kp-list{list-style:none;display:grid;gap:10px}
+.kp-list li{background:var(--card2);border-left:4px solid var(--accent);padding:10px 14px;border-radius:10px;color:#e6eef7}
+.analogy{background:rgba(245,158,11,.1);border:1px solid rgba(245,158,11,.35);border-radius:14px;padding:16px 18px;color:#fde68a;margin-bottom:18px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}
+.item-card{display:block;background:var(--card);border:1px solid var(--border);border-radius:14px;padding:14px 16px;color:var(--text)}
+.item-card:hover{border-color:rgba(38,184,138,.55);text-decoration:none}
+.item-card b{display:block;color:#fff;font-size:15px;margin-bottom:4px}
+.item-card small{color:var(--muted);font-size:13px;display:block;line-height:1.45}
+.pill-row{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.pill{display:inline-block;background:var(--card2);border:1px solid var(--border);border-radius:99px;padding:5px 12px;font-size:13px;color:#d6e0ec}
+.pager{display:flex;justify-content:space-between;gap:12px;margin-top:26px;flex-wrap:wrap}
+details.faq-item{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:16px 18px;margin-bottom:10px}
+details.faq-item summary{cursor:pointer;font-weight:800;color:#fff;font-size:16px;list-style:none}
+details.faq-item p{margin-top:10px;color:#cfd9e5;font-size:15px}
+.footer{margin-top:42px;padding-top:20px;border-top:1px solid var(--border);font-size:13px;color:var(--muted);display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px}
+</style>
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "Article", "headline": "沒位置（OOP）怎麼打", "description": "沒位置（OOP）怎麼打：沒位置要以過牌為主、過牌範圍裡藏強牌，再用過牌加注反擊；每次過牌後都要清楚分出棄、跟、加三種牌。", "inLanguage": "zh-TW", "mainEntityOfPage": "https://poker-gto-lab.pages.dev/learn/oop-play/", "author": {"@type": "Organization", "name": "GTO 撲克學院｜Poker GTO Lab"}, "publisher": {"@type": "Organization", "name": "GTO 撲克學院｜Poker GTO Lab"}, "dateModified": "2026-12-11"}</script>
+</head>
+<body>
+  <div class="wrap">
+    <header class="topbar">
+      <a class="brand" href="../../#/home"><span class="brand-ic">♠</span><span>GTO 撲克學院</span></a>
+      <nav class="top-links" aria-label="快速導覽">
+        <a href="../../learn/">54 堂圖解課</a>
+        <a href="../../glossary/">260+ 術語辭典</a>
+        <a href="../../faq/">新手 FAQ</a>
+        <a href="../../#/ranges">74 組範圍表</a>
+        <a href="../../#/play">6 人 AI 實戰桌</a>
+      </nav>
+    </header>
+    <div class="crumb"><a href="../../#/home">首頁</a> / <a href="../">圖解課程</a> / 翻後系統</div><article class="hero"><span class="kicker">翻後系統 · 約 13 分鐘</span><h1>🛡️ 沒位置（OOP）怎麼打</h1><p class="lead">沒位置要以過牌為主、過牌範圍裡藏強牌，再用過牌加注反擊；每次過牌後都要清楚分出棄、跟、加三種牌。</p><div class="cta-bar"><a class="btn primary" href="../../#/learn/oop-play">▶ 在互動課室讀完整圖解＋隨堂測驗</a><a class="btn" href="../../#/quiz?topic=oop-play">🎯 刷本課練習題</a></div></article><section class="card"><h2>本課核心重點</h2><ul class="kp-list"><li>OOP 三大劣勢：資訊少（每條街先行動）、權益實現差（聽牌與中等牌容易被下一街逼退）、控制底池困難。</li><li>預設以過牌為主：BB 對 BTN 翻牌幾乎全部過牌；OOP 的翻前加注者在連張、濕潤牌面也要大量過牌。</li><li>保護過牌範圍：過牌裡要留一些暗三條、兩對、強頂對，對手才不敢把你的過牌當成示弱、用任何牌偷池。</li><li>過牌之後三選一：強牌與強聽牌過牌加注（對小注常加到 3–4 倍）、中等牌與聽牌過牌跟注、沒有權益的牌過牌棄牌。</li><li>面對 1/3 底池小注最少要守約 75%；面對大注可以守緊一點（75% 底池時 MDF 約 57%）。</li></ul></section><section class="card"><h2>課程精華導讀</h2><div class="pill-row" style="margin-bottom:14px"><span class="pill">1. OOP 的三大劣勢</span><span class="pill">2. 以過牌為主：OOP 的預設動作</span><span class="pill">3. 保護過牌範圍：過牌裡也要有強牌</span><span class="pill">4. 過牌之後三選一：棄、跟、加</span><span class="pill">5. BB 對 BTN 單挑底池：實戰流程</span><span class="pill">6. 牌例：BB 的過牌加注</span><span class="pill">💡 觀念分析與迷思破解：沒有位置（OOP）時，「過牌」不是認輸，是陷阱</span><span class="pill">7. 下一步</span></div><p>位置的價值不是「最後行動比較帥」，而是 每條街多一份資訊、多一個選項 。翻前範圍表會讓 BB 以外的位置在沒位置時打得比較緊，就是為了少面對這三個劣勢；既然 BB 已經便宜跟注入池，就要學會把劣勢降到最低。</p><p>例如一手牌對上對手範圍的原始勝率是 38%，但因為沒位置只能實現 75%，實際表現就像只有 38% × 0.75 ≈ 28.5% 勝率的牌。這也是為什麼 OOP 的跟注門檻要比底池賠率算出來的再嚴格一點。</p><p>為什麼預設過牌？① 對手（IP）範圍裡有很多空氣與高張，過牌讓他用這些牌下注，你再用跟注或加注回應；② 中等牌 OOP 下注，好牌會跟、壞牌會棄，等於把底池做大給位置比你好的人；③ 強牌過牌時，IP 常常會替你下注，你還能過牌加注把底池做大。</p><p>OOP 翻前加注者的 C-Bet ：UTG 開池被 BTN 跟注時，UTG 範圍雖然比較強，但在 Ts9h6d 、 9d8d6s 這類連張牌面，BTN 的跟注範圍（同花連張、中對子）打中很多，Solver 的 UTG 會過牌一半以上；只有在 As7d2c 、 Kh8c3s 這種乾燥高張面，才用較高頻率小注。</p><p>如果你只拿弱牌過牌、強牌都下注，對手只要看到你過牌就用任何兩張牌下注，你只能一直棄牌。所以：</p><p>防守多寬看尺度 ：面對 1/3 底池的 C-Bet，MDF = 1 ÷ 1.33 ≈ 75%，你最多只能棄 25%；面對 75% 底池，MDF ≈ 57%，可以守緊一點。 過牌加注的尺度 ：面對小注常加到對手下注的 3–4 倍，面對大注約 2.5–3 倍。</p></section><nav class="pager"><a class="btn" href="../defense-postflop/">← 上一課：翻後防守：跟注、飄浮與過牌加注 (Check-Raise)</a><a class="btn" href="../draws-play/">下一課：聽牌怎麼打：半詐唬、跟注與放棄 →</a></nav>
+    <footer class="footer">
+      <span>♠ GTO 撲克學院（Poker GTO Lab）— 繁體中文德州撲克 GTO 策略與機率教學室</span>
+      <span><a href="../../#/pro">Pro 進階方案</a> · <a href="../../#/legal/terms">非博弈聲明</a> · <a href="../../#/legal/privacy">隱私權政策</a></span>
+    </footer>
+  </div>
+</body>
+</html>

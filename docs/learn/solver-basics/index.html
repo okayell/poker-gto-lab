@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b0f14">
+  <title>Solver 入門：怎麼用 GTO 軟體學習｜德州撲克圖解課｜GTO 撲克學院｜Poker GTO Lab</title>
+  <meta name="description" content="Solver 入門：怎麼用 GTO 軟體學習：Solver 讓兩個 AI 互相找漏洞直到均衡；用它學「為什麼」而不是背頻率，從常見局面與彙總報告開始。">
+  <link rel="canonical" href="https://poker-gto-lab.pages.dev/learn/solver-basics/">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="GTO 撲克學院｜Poker GTO Lab">
+  <meta property="og:title" content="Solver 入門：怎麼用 GTO 軟體學習｜德州撲克圖解課｜GTO 撲克學院｜Poker GTO Lab">
+  <meta property="og:description" content="Solver 入門：怎麼用 GTO 軟體學習：Solver 讓兩個 AI 互相找漏洞直到均衡；用它學「為什麼」而不是背頻率，從常見局面與彙總報告開始。">
+  <meta property="og:url" content="https://poker-gto-lab.pages.dev/learn/solver-basics/">
+  <style>:root{--bg:#0b0f14;--card:#131a23;--card2:#18222e;--border:rgba(255,255,255,.1);--text:#edf2f7;--muted:#9aa8b8;--accent:#26b88a;--accent2:#5be2b5;--coral:#f06449;--gold:#f59e0b}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:radial-gradient(circle at 85% 0%,rgba(38,184,138,.12),transparent 45%),var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;line-height:1.72;min-height:100vh}
+a{color:var(--accent2);text-decoration:none}
+a:hover{text-decoration:underline}
+.wrap{max-width:860px;margin:0 auto;padding:24px 18px 64px}
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 0 22px;border-bottom:1px solid var(--border);margin-bottom:26px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:18px;color:#fff}
+.brand-ic{width:34px;height:34px;border-radius:10px;background:rgba(38,184,138,.16);border:1px solid rgba(38,184,138,.45);display:inline-flex;align-items:center;justify-content:center;color:var(--accent2)}
+.top-links{display:flex;gap:14px;font-size:14px;font-weight:600;flex-wrap:wrap}
+.crumb{font-size:13px;color:var(--muted);margin-bottom:14px}
+.crumb a{color:var(--muted)}
+.hero{background:var(--card);border:1px solid var(--border);border-radius:18px;padding:26px 24px;margin-bottom:22px}
+.kicker{display:inline-block;background:rgba(38,184,138,.15);border:1px solid rgba(38,184,138,.4);color:var(--accent2);font-size:12px;font-weight:800;padding:4px 12px;border-radius:99px;margin-bottom:12px}
+h1{font-size:clamp(24px,4vw,34px);line-height:1.28;color:#fff;margin-bottom:12px}
+.lead{color:#cfd9e5;font-size:16px}
+.cta-bar{display:flex;gap:12px;flex-wrap:wrap;margin-top:18px}
+.btn{display:inline-flex;align-items:center;gap:8px;padding:11px 20px;border-radius:12px;font-weight:800;font-size:15px;border:1px solid var(--border);background:var(--card2);color:#fff}
+.btn.primary{background:linear-gradient(135deg,#26b88a,#178a65);border-color:#39d6a4;color:#04150f}
+.btn:hover{text-decoration:none;filter:brightness(1.08)}
+.card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:22px 24px;margin-bottom:18px}
+.card h2{font-size:19px;color:#fff;margin-bottom:12px}
+.card p{margin-bottom:12px;color:#d6e0ec}
+.card p:last-child{margin-bottom:0}
+.kp-list{list-style:none;display:grid;gap:10px}
+.kp-list li{background:var(--card2);border-left:4px solid var(--accent);padding:10px 14px;border-radius:10px;color:#e6eef7}
+.analogy{background:rgba(245,158,11,.1);border:1px solid rgba(245,158,11,.35);border-radius:14px;padding:16px 18px;color:#fde68a;margin-bottom:18px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}
+.item-card{display:block;background:var(--card);border:1px solid var(--border);border-radius:14px;padding:14px 16px;color:var(--text)}
+.item-card:hover{border-color:rgba(38,184,138,.55);text-decoration:none}
+.item-card b{display:block;color:#fff;font-size:15px;margin-bottom:4px}
+.item-card small{color:var(--muted);font-size:13px;display:block;line-height:1.45}
+.pill-row{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.pill{display:inline-block;background:var(--card2);border:1px solid var(--border);border-radius:99px;padding:5px 12px;font-size:13px;color:#d6e0ec}
+.pager{display:flex;justify-content:space-between;gap:12px;margin-top:26px;flex-wrap:wrap}
+details.faq-item{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:16px 18px;margin-bottom:10px}
+details.faq-item summary{cursor:pointer;font-weight:800;color:#fff;font-size:16px;list-style:none}
+details.faq-item p{margin-top:10px;color:#cfd9e5;font-size:15px}
+.footer{margin-top:42px;padding-top:20px;border-top:1px solid var(--border);font-size:13px;color:var(--muted);display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px}
+</style>
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "Article", "headline": "Solver 入門：怎麼用 GTO 軟體學習", "description": "Solver 入門：怎麼用 GTO 軟體學習：Solver 讓兩個 AI 互相找漏洞直到均衡；用它學「為什麼」而不是背頻率，從常見局面與彙總報告開始。", "inLanguage": "zh-TW", "mainEntityOfPage": "https://poker-gto-lab.pages.dev/learn/solver-basics/", "author": {"@type": "Organization", "name": "GTO 撲克學院｜Poker GTO Lab"}, "publisher": {"@type": "Organization", "name": "GTO 撲克學院｜Poker GTO Lab"}, "dateModified": "2026-12-11"}</script>
+</head>
+<body>
+  <div class="wrap">
+    <header class="topbar">
+      <a class="brand" href="../../#/home"><span class="brand-ic">♠</span><span>GTO 撲克學院</span></a>
+      <nav class="top-links" aria-label="快速導覽">
+        <a href="../../learn/">54 堂圖解課</a>
+        <a href="../../glossary/">260+ 術語辭典</a>
+        <a href="../../faq/">新手 FAQ</a>
+        <a href="../../#/ranges">74 組範圍表</a>
+        <a href="../../#/play">6 人 AI 實戰桌</a>
+      </nav>
+    </header>
+    <div class="crumb"><a href="../../#/home">首頁</a> / <a href="../">圖解課程</a> / 實戰進階</div><article class="hero"><span class="kicker">實戰進階 · 約 15 分鐘</span><h1>🤖 Solver 入門：怎麼用 GTO 軟體學習</h1><p class="lead">Solver 讓兩個 AI 互相找漏洞直到均衡；用它學「為什麼」而不是背頻率，從常見局面與彙總報告開始。</p><div class="cta-bar"><a class="btn primary" href="../../#/learn/solver-basics">▶ 在互動課室讀完整圖解＋隨堂測驗</a><a class="btn" href="../../#/quiz?topic=solver-basics">🎯 刷本課練習題</a></div></article><section class="card"><h2>本課核心重點</h2><ul class="kp-list"><li>Solver 是「最大化 EV 的演算法」：用 CFR 反覆計算每個選擇少賺多少（遺憾值），逐步修正，直到雙方都無法再改進＝納許均衡。</li><li>輸入決定輸出：下注尺度、範圍、籌碼深度、抽水都由你設定，設定錯了，Solver 會非常精準地給出錯的答案。</li><li>學習順序：先挑一個常見局面（例如 BTN vs BB 單一加注底池）→ 看彙總報告找規律 → 用手牌分類理解原因 → 研究例外 → 再練習。</li><li>EV 差很小的混合策略不必死背，挑一個簡化打法；把力氣花在 EV 差距大的決策。</li><li>Node Locking 能回答「對手犯這個錯時我該怎麼改」，但預設對手在其他地方仍然完美；打牌時即時使用 Solver（RTA）在幾乎所有平台都屬作弊。</li></ul></section><section class="card"><h2>課程精華導讀</h2><div class="pill-row" style="margin-bottom:14px"><span class="pill">1. Solver 是什麼？兩個 AI 互相找漏洞</span><span class="pill">2. 常見工具：各自擅長什麼？</span><span class="pill">3. 輸入決定輸出：下注樹、範圍與抽象化</span><span class="pill">4. 怎麼用 Solver 學習：從規律到原因</span><span class="pill">5. 牌例：用 Node Locking 測試剝削</span><span class="pill">6. Solver 的限制與常見誤用</span><span class="pill">💡 觀念分析與迷思破解：Solver 軟體入門，別當盲目抄襲頻率的機器人</span></div><p>Solver（求解器）是計算撲克均衡策略的程式。GTO Wizard 的說明很精闢：Solver 其實「不知道」什麼是納許均衡，它只是 最大化 EV 的演算法 ——讓兩個只想多贏錢的電腦玩家互相針對，直到誰都無法再改進，那個點就是均衡（GTO）。</p><p>這個方法叫 CFR（Counterfactual Regret Minimization，反事實遺憾最小化） ，2007 年由加拿大亞伯達大學的 Martin Zinkevich 等人發表，並證明在兩人零和遊戲中會收斂到均衡。「反事實」指的就是「假如當初選了另一條路」的比較。</p><p>均衡策略保證什麼？在兩人零和的情境下，照均衡打的一方長期不會被任何策略打敗（不計抽水）；但它只是「不輸」的保證，不代表能從弱對手身上贏到最多。這就是為什麼實戰還需要剝削打法。</p><p>新手不需要一開始就買最貴的工具：先用現成的解答庫或範圍表學翻前，等你知道自己想研究哪些局面，再考慮自訂求解的軟體。工具也有翻前、翻後之分：本站這類翻前範圍表，通常來自能處理翻前與多人的 Solver；單挑翻後細節則多用 PioSOLVER、GTO+ 這類翻後工具研究。</p><p>傳統 Solver 每次迭代都要把翻牌之後所有的轉牌、河牌走過一遍，所以很耗時；GTO Wizard AI 則用類神經網路「估計」後面街道的價值，一次只解一條街，再透過自我對弈（Self-Play）訓練，因此能在幾秒內處理自訂局面。兩種方法目標一樣，都是逼近均衡。</p><p>跑一個 Solver 前，你要決定： 下注樹 （每個節點能用哪些尺度）、雙方的 起始範圍 、 底池與有效籌碼 、 公牌 、要求的 精準度 ，以及是否加入 抽水或 ICM 。下注尺度選項一多，樹就爆炸性變大：GTO Wizard 舉例，一個極簡的樹有約 69.7 萬個節點，而他們實際使用的複雜樹約有 8,736 萬個節點——尺度選項多 45 倍，樹大了約 125 倍。</p></section><nav class="pager"><a class="btn" href="../icm-pushfold/">← 上一課：ICM 與短碼推擠（Push / Fold）</a><a class="btn" href="../game-selection/">下一課：選桌、時段與實戰習慣 →</a></nav>
+    <footer class="footer">
+      <span>♠ GTO 撲克學院（Poker GTO Lab）— 繁體中文德州撲克 GTO 策略與機率教學室</span>
+      <span><a href="../../#/pro">Pro 進階方案</a> · <a href="../../#/legal/terms">非博弈聲明</a> · <a href="../../#/legal/privacy">隱私權政策</a></span>
+    </footer>
+  </div>
+</body>
+</html>

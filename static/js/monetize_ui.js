@@ -188,6 +188,8 @@
       title = 'GTO 計算工具（勝率・MDF・EV・SPR）｜' + SITE_NAME;
     } else if (p === 'stats') {
       title = '我的學習進度｜' + SITE_NAME;
+    } else if (p === 'pro') {
+      title = 'Pro 進階方案與雲端帳號同步｜' + SITE_NAME;
     } else if (p === 'resources') {
       title = '進階資源與翻後隨身卡｜' + SITE_NAME;
     } else if (p === 'legal') {
@@ -294,12 +296,13 @@
     return (
       '<section class="mon-banner no-en" data-placement="' + esc(placement || 'home') + '">' +
         '<div class="mon-banner-left">' +
-          '<span class="mon-kicker">♠ 永久免費練習 · 進階資源站</span>' +
-          '<h3>想把短影音重點存進手機，或升級進階 GTO Solver？</h3>' +
-          '<p>本站 54 堂課、40 組範圍矩陣與 6 人 AI 實戰桌完全免費開放。逛逛我們整理的 <b>《翻後 30 招隨身卡》</b> 與進階訓練工具推薦，同時支持學院持續更新！</p>' +
+          '<span class="mon-kicker">♠ 免費入門 · Pro 進階與實戰資源站</span>' +
+          '<h3>想解鎖跨裝置雲端同步、全套進階課，或收藏翻後隨身卡？</h3>' +
+          '<p>新手課程、基礎開池範圍表與每日模擬練習永久免費開放。查看 <b>Pro 進階方案</b> 或站長整理的 <b>《翻後 30 招隨身卡》</b> 與訓練工具推薦！</p>' +
         '</div>' +
         '<div class="mon-banner-actions">' +
-          '<a class="btn primary" href="#/resources">⚡ 查看進階資源與手冊 →</a>' +
+          '<a class="btn primary" href="#/pro">👑 查看 Pro 方案</a>' +
+          '<a class="btn" href="#/resources">⚡ 進階手冊與資源 →</a>' +
         '</div>' +
       '</section>'
     );
@@ -324,8 +327,8 @@
             '<span class="mon-kicker">GTO 撲克學院 · 獨立進階資源與支持</span>' +
             utmBadge +
           '</div>' +
-          '<h1>把免費練習工具用到極致，再用對的工具加速升級</h1>' +
-          '<p class="mon-lead">本站所有核心功能（<b>6 人 AI 實戰桌、雙軌教練覆盤、54 堂圖解課、40 組 6-Max 範圍表、14 種無限隨機練習</b>）一律免費、免註冊直接用。下方為站長精選的延伸教材與合法競技訓練軟體推薦。</p>' +
+          '<h1>把入門工具用到極致，再用對的教材與軟體加速升級</h1>' +
+          '<p class="mon-lead">本站基礎入門功能（新手課程、基礎 5 組開池範圍表、260+ 術語百科與每日模擬練習）永久免費開放；需要全套進階課程與跨裝置同步可參考 <a href="#/pro">Pro 進階方案</a>，下方亦精選延伸隨身手冊與合法競技訓練軟體。</p>' +
         '</div>' +
 
         '<section class="mon-section">' +
@@ -358,7 +361,7 @@
           '<div class="mon-sec-head">' +
             '<div>' +
               '<h2>🧮 推薦進階競技訓練軟體（Solver &amp; HUD）</h2>' +
-              '<p class="mon-sec-sub">皆為合法公開的撲克數學計算與覆盤學習軟體；透過推薦連結升級可回饋站長維護免費學院。</p>' +
+              '<p class="mon-sec-sub">皆為合法公開的撲克數學計算與覆盤學習軟體；透過推薦連結升級可支持學院持續更新。</p>' +
             '</div>' +
           '</div>' +
           '<div class="mon-grid">' +

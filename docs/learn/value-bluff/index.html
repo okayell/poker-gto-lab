@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b0f14">
+  <title>價值與詐唬比例、極化與線性範圍｜德州撲克圖解課｜GTO 撲克學院｜Poker GTO Lab</title>
+  <meta name="description" content="價值與詐唬比例、極化與線性範圍：河牌下注越大，可以放的詐唬越多：下 1 倍底池時價值與詐唬約 2:1，讓對手跟注或棄牌的 EV 一樣。">
+  <link rel="canonical" href="https://poker-gto-lab.pages.dev/learn/value-bluff/">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="GTO 撲克學院｜Poker GTO Lab">
+  <meta property="og:title" content="價值與詐唬比例、極化與線性範圍｜德州撲克圖解課｜GTO 撲克學院｜Poker GTO Lab">
+  <meta property="og:description" content="價值與詐唬比例、極化與線性範圍：河牌下注越大，可以放的詐唬越多：下 1 倍底池時價值與詐唬約 2:1，讓對手跟注或棄牌的 EV 一樣。">
+  <meta property="og:url" content="https://poker-gto-lab.pages.dev/learn/value-bluff/">
+  <style>:root{--bg:#0b0f14;--card:#131a23;--card2:#18222e;--border:rgba(255,255,255,.1);--text:#edf2f7;--muted:#9aa8b8;--accent:#26b88a;--accent2:#5be2b5;--coral:#f06449;--gold:#f59e0b}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:radial-gradient(circle at 85% 0%,rgba(38,184,138,.12),transparent 45%),var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;line-height:1.72;min-height:100vh}
+a{color:var(--accent2);text-decoration:none}
+a:hover{text-decoration:underline}
+.wrap{max-width:860px;margin:0 auto;padding:24px 18px 64px}
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 0 22px;border-bottom:1px solid var(--border);margin-bottom:26px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:18px;color:#fff}
+.brand-ic{width:34px;height:34px;border-radius:10px;background:rgba(38,184,138,.16);border:1px solid rgba(38,184,138,.45);display:inline-flex;align-items:center;justify-content:center;color:var(--accent2)}
+.top-links{display:flex;gap:14px;font-size:14px;font-weight:600;flex-wrap:wrap}
+.crumb{font-size:13px;color:var(--muted);margin-bottom:14px}
+.crumb a{color:var(--muted)}
+.hero{background:var(--card);border:1px solid var(--border);border-radius:18px;padding:26px 24px;margin-bottom:22px}
+.kicker{display:inline-block;background:rgba(38,184,138,.15);border:1px solid rgba(38,184,138,.4);color:var(--accent2);font-size:12px;font-weight:800;padding:4px 12px;border-radius:99px;margin-bottom:12px}
+h1{font-size:clamp(24px,4vw,34px);line-height:1.28;color:#fff;margin-bottom:12px}
+.lead{color:#cfd9e5;font-size:16px}
+.cta-bar{display:flex;gap:12px;flex-wrap:wrap;margin-top:18px}
+.btn{display:inline-flex;align-items:center;gap:8px;padding:11px 20px;border-radius:12px;font-weight:800;font-size:15px;border:1px solid var(--border);background:var(--card2);color:#fff}
+.btn.primary{background:linear-gradient(135deg,#26b88a,#178a65);border-color:#39d6a4;color:#04150f}
+.btn:hover{text-decoration:none;filter:brightness(1.08)}
+.card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:22px 24px;margin-bottom:18px}
+.card h2{font-size:19px;color:#fff;margin-bottom:12px}
+.card p{margin-bottom:12px;color:#d6e0ec}
+.card p:last-child{margin-bottom:0}
+.kp-list{list-style:none;display:grid;gap:10px}
+.kp-list li{background:var(--card2);border-left:4px solid var(--accent);padding:10px 14px;border-radius:10px;color:#e6eef7}
+.analogy{background:rgba(245,158,11,.1);border:1px solid rgba(245,158,11,.35);border-radius:14px;padding:16px 18px;color:#fde68a;margin-bottom:18px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}
+.item-card{display:block;background:var(--card);border:1px solid var(--border);border-radius:14px;padding:14px 16px;color:var(--text)}
+.item-card:hover{border-color:rgba(38,184,138,.55);text-decoration:none}
+.item-card b{display:block;color:#fff;font-size:15px;margin-bottom:4px}
+.item-card small{color:var(--muted);font-size:13px;display:block;line-height:1.45}
+.pill-row{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.pill{display:inline-block;background:var(--card2);border:1px solid var(--border);border-radius:99px;padding:5px 12px;font-size:13px;color:#d6e0ec}
+.pager{display:flex;justify-content:space-between;gap:12px;margin-top:26px;flex-wrap:wrap}
+details.faq-item{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:16px 18px;margin-bottom:10px}
+details.faq-item summary{cursor:pointer;font-weight:800;color:#fff;font-size:16px;list-style:none}
+details.faq-item p{margin-top:10px;color:#cfd9e5;font-size:15px}
+.footer{margin-top:42px;padding-top:20px;border-top:1px solid var(--border);font-size:13px;color:var(--muted);display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px}
+</style>
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "Article", "headline": "價值與詐唬比例、極化與線性範圍", "description": "價值與詐唬比例、極化與線性範圍：河牌下注越大，可以放的詐唬越多：下 1 倍底池時價值與詐唬約 2:1，讓對手跟注或棄牌的 EV 一樣。", "inLanguage": "zh-TW", "mainEntityOfPage": "https://poker-gto-lab.pages.dev/learn/value-bluff/", "author": {"@type": "Organization", "name": "GTO 撲克學院｜Poker GTO Lab"}, "publisher": {"@type": "Organization", "name": "GTO 撲克學院｜Poker GTO Lab"}, "dateModified": "2026-12-11"}</script>
+</head>
+<body>
+  <div class="wrap">
+    <header class="topbar">
+      <a class="brand" href="../../#/home"><span class="brand-ic">♠</span><span>GTO 撲克學院</span></a>
+      <nav class="top-links" aria-label="快速導覽">
+        <a href="../../learn/">54 堂圖解課</a>
+        <a href="../../glossary/">260+ 術語辭典</a>
+        <a href="../../faq/">新手 FAQ</a>
+        <a href="../../#/ranges">74 組範圍表</a>
+        <a href="../../#/play">6 人 AI 實戰桌</a>
+      </nav>
+    </header>
+    <div class="crumb"><a href="../../#/home">首頁</a> / <a href="../">圖解課程</a> / GTO 核心</div><article class="hero"><span class="kicker">GTO 核心 · 約 13 分鐘</span><h1>⚖️ 價值與詐唬比例、極化與線性範圍</h1><p class="lead">河牌下注越大，可以放的詐唬越多：下 1 倍底池時價值與詐唬約 2:1，讓對手跟注或棄牌的 EV 一樣。</p><div class="cta-bar"><a class="btn primary" href="../../#/learn/value-bluff">▶ 在互動課室讀完整圖解＋隨堂測驗</a><a class="btn" href="../../#/quiz?topic=value-bluff">🎯 刷本課練習題</a></div></article><section class="card"><h2>本課核心重點</h2><ul class="kp-list"><li>河牌極化下注時，防守方的必要勝率就是進攻方的最佳詐唬佔比：詐唬比例 = 下注額 ÷（原底池 + 2 × 下注額）。</li><li>下注尺度越大，可以放的詐唬比例越高：下 1/3 底池價值:詐唬 = 4:1（20% 詐唬）；下 1 倍底池 = 2:1（33.3% 詐唬）；下 2 倍底池 = 1.5:1（40% 詐唬）。</li><li>觀念關鍵：對你手上的「單一手牌」而言，河牌確實不是 1（價值）就是 0（詐唬）；2:1 比例是指你在這個局面下「整套手牌範圍（Range）」的組合分工，完全不需要去記歷史牌局！</li><li>實戰不用死背表格，記住三個核心邏輯：① 下注越大，詐唬佔比可以越高（因為對手需要更高勝率才能跟）；② 這是防禦高手剝削的防護罩；③ 遇到死不棄牌的休閒玩家（跟注站），直接忘掉表格、零詐唬狂打價值！</li></ul></section><section class="card"><h2>課程精華導讀</h2><div class="pill-row" style="margin-bottom:14px"><span class="pill">1. 河牌最佳「價值 : 詐唬」比例公式</span><span class="pill">2. 觀念突破一：單手牌「不是 1 就是 0」，那 2:1 是給誰看的？</span><span class="pill">3. 觀念突破二：不用死背，記住 3 個核心觀念</span><span class="pill">4. 三條街的詐唬漏斗：為什麼翻牌圈可以詐唬超過 50%？</span><span class="pill">5. 三大範圍形態：極化 vs 線性（合併）vs 壓縮</span></div><p>在河牌圈，所有公共牌都已發出。當你用極化範圍下注 B 進入底池 P 時，為了讓對手的抓詐牌（Bluff Catcher）剛好處於無差異狀態，你的 詐唬佔總下注範圍的比例 必須恰好等於 對手的底池賠率（必要勝率） ！</p><p>因為你把視角放在 「單一手牌（Single Hand）」 上。當你拿到一副具體的手牌走到河牌時，對你個人而言，這張牌當下的絕對牌力確實只有兩種可能：</p><p>所以對你「此時此刻拿著的這兩張牌」來說，它的確不是 1 就是 0。</p><p>表格上的比例（如 100% 底池下注對應的 2 : 1 價值與詐唬組合比 ），是指你 「在這種情況下，所使用的整套手牌範圍（Range）」 。</p><p>德州撲克是機率與範圍的遊戲。當你在河牌決定下注（例如 1 個底池）時，你不會一輩子只拿 1 種牌組合去打，而是會把你走到河牌的所有手牌分工：</p><p>你手牌範圍裡最強的那群牌（例如兩對、三條、順子、同花、葫蘆等），負責在對手跟注時贏錢。</p></section><nav class="pager"><a class="btn" href="../mdf-alpha/">← 上一課：MDF 與 Alpha：防守頻率與詐唬成功率</a><a class="btn" href="../range-thinking/">下一課：範圍思維：範圍優勢與堅果優勢 →</a></nav>
+    <footer class="footer">
+      <span>♠ GTO 撲克學院（Poker GTO Lab）— 繁體中文德州撲克 GTO 策略與機率教學室</span>
+      <span><a href="../../#/pro">Pro 進階方案</a> · <a href="../../#/legal/terms">非博弈聲明</a> · <a href="../../#/legal/privacy">隱私權政策</a></span>
+    </footer>
+  </div>
+</body>
+</html>

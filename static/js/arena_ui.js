@@ -867,6 +867,7 @@
     stopCountdown();
     if (table && table.currentHandRecord) {
       saveHandRecord(table.currentHandRecord);
+      if (GTO.Pro && GTO.Pro.recordArenaHandPlayed) GTO.Pro.recordArenaHandPlayed();
     }
     updateTableView();
 
@@ -885,6 +886,13 @@
     if (retryMode) {
       location.hash = '#/play';
       return;
+    }
+    if (GTO.Pro && GTO.Pro.canPlayArenaHand) {
+      const gate = GTO.Pro.canPlayArenaHand(table && table.mode);
+      if (!gate.allowed) {
+        GTO.Pro.openUpgradeModal(gate.title, gate.detail);
+        return;
+      }
     }
     if (table.mode === 'mtt') {
       const mtt = table.getMttStatus ? table.getMttStatus() : null;

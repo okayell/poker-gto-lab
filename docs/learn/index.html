@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b0f14">
+  <title>德州撲克 54 堂圖解課程總覽｜GTO 撲克學院｜Poker GTO Lab</title>
+  <meta name="description" content="系統化學習德州撲克與 GTO 策略：共 54 堂繁體中文圖解課程，涵蓋規則、翻前範圍、底池賠率、翻後策略與 MTT 錦標賽 ICM。">
+  <link rel="canonical" href="https://poker-gto-lab.pages.dev/learn/">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="GTO 撲克學院｜Poker GTO Lab">
+  <meta property="og:title" content="德州撲克 54 堂圖解課程總覽｜GTO 撲克學院｜Poker GTO Lab">
+  <meta property="og:description" content="系統化學習德州撲克與 GTO 策略：共 54 堂繁體中文圖解課程，涵蓋規則、翻前範圍、底池賠率、翻後策略與 MTT 錦標賽 ICM。">
+  <meta property="og:url" content="https://poker-gto-lab.pages.dev/learn/">
+  <style>:root{--bg:#0b0f14;--card:#131a23;--card2:#18222e;--border:rgba(255,255,255,.1);--text:#edf2f7;--muted:#9aa8b8;--accent:#26b88a;--accent2:#5be2b5;--coral:#f06449;--gold:#f59e0b}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:radial-gradient(circle at 85% 0%,rgba(38,184,138,.12),transparent 45%),var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;line-height:1.72;min-height:100vh}
+a{color:var(--accent2);text-decoration:none}
+a:hover{text-decoration:underline}
+.wrap{max-width:860px;margin:0 auto;padding:24px 18px 64px}
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 0 22px;border-bottom:1px solid var(--border);margin-bottom:26px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:18px;color:#fff}
+.brand-ic{width:34px;height:34px;border-radius:10px;background:rgba(38,184,138,.16);border:1px solid rgba(38,184,138,.45);display:inline-flex;align-items:center;justify-content:center;color:var(--accent2)}
+.top-links{display:flex;gap:14px;font-size:14px;font-weight:600;flex-wrap:wrap}
+.crumb{font-size:13px;color:var(--muted);margin-bottom:14px}
+.crumb a{color:var(--muted)}
+.hero{background:var(--card);border:1px solid var(--border);border-radius:18px;padding:26px 24px;margin-bottom:22px}
+.kicker{display:inline-block;background:rgba(38,184,138,.15);border:1px solid rgba(38,184,138,.4);color:var(--accent2);font-size:12px;font-weight:800;padding:4px 12px;border-radius:99px;margin-bottom:12px}
+h1{font-size:clamp(24px,4vw,34px);line-height:1.28;color:#fff;margin-bottom:12px}
+.lead{color:#cfd9e5;font-size:16px}
+.cta-bar{display:flex;gap:12px;flex-wrap:wrap;margin-top:18px}
+.btn{display:inline-flex;align-items:center;gap:8px;padding:11px 20px;border-radius:12px;font-weight:800;font-size:15px;border:1px solid var(--border);background:var(--card2);color:#fff}
+.btn.primary{background:linear-gradient(135deg,#26b88a,#178a65);border-color:#39d6a4;color:#04150f}
+.btn:hover{text-decoration:none;filter:brightness(1.08)}
+.card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:22px 24px;margin-bottom:18px}
+.card h2{font-size:19px;color:#fff;margin-bottom:12px}
+.card p{margin-bottom:12px;color:#d6e0ec}
+.card p:last-child{margin-bottom:0}
+.kp-list{list-style:none;display:grid;gap:10px}
+.kp-list li{background:var(--card2);border-left:4px solid var(--accent);padding:10px 14px;border-radius:10px;color:#e6eef7}
+.analogy{background:rgba(245,158,11,.1);border:1px solid rgba(245,158,11,.35);border-radius:14px;padding:16px 18px;color:#fde68a;margin-bottom:18px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}
+.item-card{display:block;background:var(--card);border:1px solid var(--border);border-radius:14px;padding:14px 16px;color:var(--text)}
+.item-card:hover{border-color:rgba(38,184,138,.55);text-decoration:none}
+.item-card b{display:block;color:#fff;font-size:15px;margin-bottom:4px}
+.item-card small{color:var(--muted);font-size:13px;display:block;line-height:1.45}
+.pill-row{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.pill{display:inline-block;background:var(--card2);border:1px solid var(--border);border-radius:99px;padding:5px 12px;font-size:13px;color:#d6e0ec}
+.pager{display:flex;justify-content:space-between;gap:12px;margin-top:26px;flex-wrap:wrap}
+details.faq-item{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:16px 18px;margin-bottom:10px}
+details.faq-item summary{cursor:pointer;font-weight:800;color:#fff;font-size:16px;list-style:none}
+details.faq-item p{margin-top:10px;color:#cfd9e5;font-size:15px}
+.footer{margin-top:42px;padding-top:20px;border-top:1px solid var(--border);font-size:13px;color:var(--muted);display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px}
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <header class="topbar">
+      <a class="brand" href="../#/home"><span class="brand-ic">♠</span><span>GTO 撲克學院</span></a>
+      <nav class="top-links" aria-label="快速導覽">
+        <a href="../learn/">54 堂圖解課</a>
+        <a href="../glossary/">260+ 術語辭典</a>
+        <a href="../faq/">新手 FAQ</a>
+        <a href="../#/ranges">74 組範圍表</a>
+        <a href="../#/play">6 人 AI 實戰桌</a>
+      </nav>
+    </header>
+    <div class="hero"><span class="kicker">繁體中文系統課程 · 免費入門</span><h1>德州撲克從零到 GTO：54 堂圖解課程總覽</h1><p class="lead">從完全沒玩過的新手村規則，一路學到 6 人桌翻前範圍表、底池賠率、MDF、SPR、翻後 C-Bet 與錦標賽 ICM 決策。</p><div class="cta-bar"><a class="btn primary" href="../#/learn">▶ 進入互動學習地圖</a><a class="btn" href="../#/play">♠️ 試玩 6 人 AI 實戰桌</a></div></div><section class="card"><h2>🐣 STAGE 0｜新手村</h2><div class="grid"><a class="item-card" href="./welcome/"><b>👋 德州撲克是什麼？5 分鐘看懂</b><small>每人 2 張底牌配 5 張公共牌，挑最好的 5 張；讓所有人棄牌，或攤牌時牌最大，就能贏走底池。</small></a><a class="item-card" href="./hand-rankings/"><b>🏆 牌型大小完全圖解</b><small>10 種牌型由大到小：皇家同花順、同花順、四條、葫蘆、同花、順子、三條、兩對、一對、高牌；越稀有越大。</small></a><a class="item-card" href="./hand-flow/"><b>🔄 一手牌怎麼進行：從發牌到攤牌</b><small>盲注→發底牌→翻前（UTG 先、BB 最後）→翻牌→轉牌→河牌（翻後 SB 先、BTN 最後）→攤牌。</small></a><a class="item-card" href="./betting-actions/"><b>🪙 下注動作與規則：過牌、下注、跟注、加注、全下</b><small>沒人下注可以過牌或下注；有人下注只能棄牌、跟注或加注。加注至少要加「上一次的加注幅度」，籌碼不夠可以全下並產生邊池。</small></a><a class="item-card" href="./reading-board/"><b>👀 看懂牌面：成牌、聽牌與堅果</b><small>翻牌後先分清楚自己是「成牌」還是「聽牌」，再用三步驟找出目前牌面的堅果（不可能被打敗的牌）。</small></a><a class="item-card" href="./starting-hands-101/"><b>🃏 新手起手牌：哪些牌該玩？</b><small>只玩約 15–25% 的好牌：大對子、大百老匯、同花 A、同花連張、中小對子；位置越後玩越多，一律加注或棄牌。</small></a><a class="item-card" href="./beginner-strategy/"><b>🧭 新手必學的 10 條基本策略</b><small>緊兇入池、重視位置、加注不溜入、好牌多下注、不對跟注站詐唬、尊重被動玩家的大注、聽牌算賠率、管好資金與情緒、持續學習。</small></a><a class="item-card" href="./beginner-mistakes/"><b>🚫 新手最常犯的 15 個錯誤</b><small>新手輸錢的原因很集中：玩太多牌、溜入、跟太多、亂追聽牌、高估頂對、亂詐唬與 Tilt；逐一改掉就能贏過大半休閒玩家。</small></a><a class="item-card" href="./etiquette/"><b>🤝 牌桌禮儀：現場與線上規則</b><small>輪到你才行動、口頭宣告算數、籌碼一次推完、保護手牌、不慢亮牌、進行中不討論；線上嚴禁共謀與即時輔助工具（RTA）。</small></a></div></section><section class="card"><h2>🧱 STAGE 1｜基礎功</h2><div class="grid"><a class="item-card" href="./rules/"><b>🃏 德州撲克規則與牌型大小</b><small>每人 2 張底牌搭配 5 張公共牌，取最好的 5 張比大小；一手牌共有翻前、翻牌、轉牌、河牌四輪下注。</small></a><a class="item-card" href="./positions/"><b>🧭 6 人桌位置與位置優勢</b><small>越晚行動越有利：按鈕位翻後永遠最後說話，能看完對手動作再決定，所以開池範圍最寬、長期最賺錢。</small></a><a class="item-card" href="./hands-combos/"><b>🔢 起手牌、169 種牌型與組合數</b><small>1,326 種起手組合中，每種對子 6 組、同花 4 組、非同花 12 組；你手上的牌會減少對手的組合數。</small></a><a class="item-card" href="./poker-math/"><b>🧮 底池賠率、勝率與期望值 (EV)</b><small>跟注前先算「要付多少、能贏多少」：只要勝率高於必要勝率（底池賠率），長期來看就是賺錢的決定。</small></a><a class="item-card" href="./outs-odds/"><b>🎯 Outs 與聽牌機率：二四法則完整教學</b><small>數出讓你變最大的 outs：看兩張用 outs × 4、看一張用 outs × 2，再和必要勝率比較，夠就跟、不夠就棄。</small></a></div></section><section class="card"><h2>♟️ STAGE 2｜GTO 核心</h2><div class="grid"><a class="item-card" href="./gto-intro/"><b>♟️ 什麼是 GTO？納許均衡與不可剝削</b><small>GTO 是不怕被針對的平衡打法：對手怎麼調整都佔不到便宜，是看不懂對手時最安全的預設策略。</small></a><a class="item-card" href="./mdf-alpha/"><b>🛡️ MDF 與 Alpha：防守頻率與詐唬成功率</b><small>下注越小，防守方要守得越多：MDF = 底池 ÷（底池 + 下注），詐唬所需棄牌率 Alpha = 1 − MDF。</small></a><a class="item-card" href="./value-bluff/"><b>⚖️ 價值與詐唬比例、極化與線性範圍</b><small>河牌下注越大，可以放的詐唬越多：下 1 倍底池時價值與詐唬約 2:1，讓對手跟注或棄牌的 EV 一樣。</small></a><a class="item-card" href="./range-thinking/"><b>🧠 範圍思維：範圍優勢與堅果優勢</b><small>別只看自己兩張牌：範圍優勢決定下注頻率，堅果優勢決定下注尺度，先判斷牌面對誰的範圍有利。</small></a><a class="item-card" href="./equity-realization/"><b>📈 權益實現與可玩性 (EQR &amp; Playability)</b><small>帳面勝率不等於能拿到的底池：有位置、同花、連張的牌容易兌現勝率，沒位置的雜色牌常被迫中途放棄。</small></a><a class="item-card" href="./fold-equity/"><b>🎯 棄牌權益與半詐唬</b><small>對手棄牌也是你的收入！聽牌下注有「對手現在棄牌」和「被跟注後中牌」兩種贏法，所以半詐唬需要的棄牌率遠低於純詐唬。</small></a><a class="item-card" href="./blockers/"><b>🧱 阻擋牌與卡牌移除效應</b><small>你手上的牌會讓對手少拿到某些組合。好的詐唬要擋住對手的跟注牌、不擋他會棄的牌；但阻擋牌只是挑牌的加分項，不是詐唬的主因。</small></a></div></section><section class="card"><h2>🃏 STAGE 3｜翻前系統</h2><div class="grid"><a class="item-card" href="./preflop-rfi/"><b>🚀 開池加注（RFI）策略與尺度</b><small>前面都棄牌時只選「加注或棄牌」、不要平跟溜入；位置越後面開得越寬：UTG 約 17%、BTN 約 45%。</small></a><a class="item-card" href="./preflop-vs-open/"><b>⚔️ 面對開池：3-Bet 還是跟注 (Cold Call)</b><small>面對開池時，大盲以外的位置多半「3-Bet 或棄牌」，平跟主要留給按鈕位與大盲，避免被後面擠壓。</small></a><a class="item-card" href="./blind-defense/"><b>🛡️ 盲注防守完整指南（SB / BB）</b><small>盲注長期必虧，目標是少輸。BB 有折扣又最後行動，可依底池賠率寬防守；SB 翻後全程沒位置，多用 3-Bet or Fold。</small></a><a class="item-card" href="./preflop-3bet/"><b>🔥 3-Bet 範圍建構：線性 vs 極化與擠壓 (Squeeze)</b><small>沒有平跟範圍時用線性 3-Bet（由強到弱一路往下），有平跟範圍時用極化 3-Bet（強牌加 A5s 這類阻擋牌）。</small></a><a class="item-card" href="./squeeze-coldcall/"><b>🥪 擠壓（Squeeze）與冷跟（Cold Call）</b><small>開池後有人跟注時再 3-Bet 就是擠壓：死錢多、跟注者範圍被封頂。冷跟只在有位置、不怕被擠壓時才合理。</small></a><a class="item-card" href="./preflop-vs-3bet/"><b>🛡️ 面對 3-Bet：4-Bet、跟注或棄牌</b><small>被 3-Bet 時先看位置：翻後沒位置就多 4-Bet、少平跟；有位置時可以多用同花大牌與中對子平跟。</small></a><a class="item-card" href="./preflop-4bet/"><b>💥 4-Bet 與 5-Bet 全下 (All-in)</b><small>100bb 下 4-Bet 約 20–23bb，價值靠 AA、KK，詐唬用 A5s 等阻擋牌；再被 5-Bet 通常就是全下。</small></a><a class="item-card" href="./limped-pots/"><b>🐟 面對溜入（Limp）：隔離加注與溜入底池</b><small>有人溜入時，用「開池尺度 + 每位溜入者 1bb」隔離加注，範圍比 RFI 緊；投機牌在有位置、多人溜入時可以跟著溜入。</small></a></div></section><section class="card"><h2>🎯 STAGE 4｜翻後系統</h2><div class="grid"><a class="item-card" href="./board-texture/"><b>🧩 牌面結構分析 (Board Texture)</b><small>翻牌一出來先看四件事：高低、花色、連接度、有沒有成對，就能判斷牌面對加注者還是跟注者有利。</small></a><a class="item-card" href="./cbet/"><b>🎯 持續下注（C-Bet）策略與延遲 C-Bet</b><small>翻前加注者在翻牌繼續下注：有位置、乾燥高牌面可以高頻小注，沒位置或濕牌面就要多過牌。</small></a><a class="item-card" href="./postflop-bet-types/"><b>🧰 翻後下注類型大全</b><small>翻後每種下注都有名字和目的：先看誰有主動權、誰有位置、上一條街發生什麼，就叫得出名字、猜得到範圍。</small></a><a class="item-card" href="./bet-sizing/"><b>📐 下注尺度理論：小注、超池注與幾何下注</b><small>範圍優勢大、但堅果不多時用小注高頻；握有堅果優勢時用大注或超池注；幾何下注讓籌碼在河牌剛好打完。</small></a><a class="item-card" href="./spr/"><b>🪙 SPR（籌碼底池比）與籌碼承諾</b><small>SPR = 有效籌碼 ÷ 翻牌底池；SPR 越低，頂對越值得打光，SPR 越高，越需要暗三條、順子這類強牌。</small></a><a class="item-card" href="./defense-postflop/"><b>🛡️ 翻後防守：跟注、飄浮與過牌加注 (Check-Raise)</b><small>面對 1/3 底池小注要守住約 75%：對子、聽牌、帶後門的高牌都要繼續，並混入過牌加注反擊。</small></a><a class="item-card" href="./oop-play/"><b>🛡️ 沒位置（OOP）怎麼打</b><small>沒位置要以過牌為主、過牌範圍裡藏強牌，再用過牌加注反擊；每次過牌後都要清楚分出棄、跟、加三種牌。</small></a><a class="item-card" href="./draws-play/"><b>🎯 聽牌怎麼打：半詐唬、跟注與放棄</b><small>強聽牌積極半詐唬、弱聽牌面對大注多半放棄；先數 outs、算底池賠率，再看位置、SPR 與是不是堅果聽牌。</small></a><a class="item-card" href="./hand-reading/"><b>🔍 讀牌：一條街一條街縮小對手範圍</b><small>讀牌不是猜對手拿哪一手，而是從翻前範圍開始，每條街依行動刪掉不合理的牌，最後數價值與詐唬各有幾組。</small></a><a class="item-card" href="./3bet-pots/"><b>🔥 3-Bet 底池的翻後策略</b><small>3-Bet 底池 SPR 只有約 4–6：3-Bettor 高牌面高頻小注、跟注者在連張牌面反擊，頂對好踢腳以上常要打光。</small></a><a class="item-card" href="./turn-river/"><b>🌊 轉牌與河牌策略：開槍選擇、阻擋牌與抓詐</b><small>轉牌挑對自己有利的牌繼續開槍；河牌詐唬選「擋住對手跟注牌、不擋棄牌」的組合，抓詐也看阻擋牌。</small></a><a class="item-card" href="./river-decisions/"><b>🌊 河牌三大決策：薄價值、詐唬選牌、抓詐</b><small>河牌只剩三個問題：中等牌下注會不會被更差的牌跟、沒中要拿哪手詐唬、對手大注要不要抓——用組合數、阻擋牌與尺度回答。</small></a></div></section><section class="card"><h2>🚀 STAGE 5｜實戰進階</h2><div class="grid"><a class="item-card" href="./exploit/"><b>🎯 GTO 與剝削打法 (Exploitative Play) 及 HUD 判讀</b><small>以 GTO 為盾、以剝削為矛：對手棄太多就多詐唬，跟太多就多打價值；數據要有足夠樣本才調整。</small></a><a class="item-card" href="./player-types/"><b>🕵️ 玩家類型與 HUD 數據</b><small>HUD 是對手的球探報告：先看樣本數，再用 VPIP / PFR 分類，最後看細項決定怎麼剝削。</small></a><a class="item-card" href="./multiway/"><b>👥 多人底池策略 (Multiway Pots)</b><small>多人底池要少 C-Bet、少詐唬、重視堅果潛力：對手越多越可能有人中牌，一對的價值大幅下降。</small></a><a class="item-card" href="./live-tells/"><b>👀 現場馬腳與線上時間馬腳</b><small>馬腳只是輔助：先用範圍與數學算門檻，再和對手的「基準線」比較，只在五五波的決策裡讓可靠的馬腳當決勝球。</small></a><a class="item-card" href="./mental-game/"><b>🧘 撲克心理學：Tilt、A-Game 與決策品質</b><small>Tilt 是情緒綁架決策：認出 Tilt 類型、用數字理解變異數、用決策品質取代輸贏，再用停損保護 A-Game。</small></a><a class="item-card" href="./bankroll-mindset/"><b>💎 資金管理、變異數與頂尖牌手心態</b><small>短期輸贏充滿運氣：準備足夠買入撐過下風期（現金桌至少 30–50 個），用決策品質而非結果評價自己。</small></a><a class="item-card" href="./game-formats/"><b>🃏 撲克遊戲種類：現金桌、錦標賽、SNG、短牌、PLO</b><small>現金桌、錦標賽、SNG、Spin &amp; Go、短牌、PLO 規則與策略差很多：先選一種專精，並遵守當地法律、理性娛樂。</small></a><a class="item-card" href="./mtt-basics/"><b>🎟️ 錦標賽（MTT）入門</b><small>錦標賽是盲注會升級、輸光就出局的馬拉松：用 bb 數判斷打法，依階段調整鬆緊，並記得贏來的籌碼不如輸掉的值錢。</small></a><a class="item-card" href="./icm-pushfold/"><b>🧮 ICM 與短碼推擠（Push / Fold）</b><small>ICM 把籌碼換算成獎金期望值：輸的痛大於贏的爽，泡沫期跟全下要更高勝率；約 15bb 以下改用推或棄。</small></a><a class="item-card" href="./solver-basics/"><b>🤖 Solver 入門：怎麼用 GTO 軟體學習</b><small>Solver 讓兩個 AI 互相找漏洞直到均衡；用它學「為什麼」而不是背頻率，從常見局面與彙總報告開始。</small></a><a class="item-card" href="./game-selection/"><b>🪑 選桌、時段與實戰習慣</b><small>你贏多少，很大一部分取決於跟誰打：挑休閒玩家多的桌、坐在魚的左邊、選對時段與級別，並固定上桌前後的流程。</small></a><a class="item-card" href="./hand-review/"><b>🔍 如何覆盤與追蹤數據</b><small>打完牌不覆盤，就像考完試從不訂正考卷。建立「打牌標記 → 牌後四步覆盤 → 每週看數據找最大漏洞 → 單點突破」的閉環，才是從普通玩家…</small></a><a class="item-card" href="./study-plan/"><b>🗺️ 學習路線圖：如何用本站每天 30 分鐘系統化變強</b><small>每天 25–30 分鐘、分 4 週練：先背開池範圍，再練面對開池與 3-Bet，接著刷數學題，最後綜合練習並清空錯題。</small></a></div></section>
+    <footer class="footer">
+      <span>♠ GTO 撲克學院（Poker GTO Lab）— 繁體中文德州撲克 GTO 策略與機率教學室</span>
+      <span><a href="../#/pro">Pro 進階方案</a> · <a href="../#/legal/terms">非博弈聲明</a> · <a href="../#/legal/privacy">隱私權政策</a></span>
+    </footer>
+  </div>
+</body>
+</html>

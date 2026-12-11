@@ -179,10 +179,11 @@
         '</article>' +
 
         '<article class="legal-card">' +
-          '<span class="legal-kicker">04 · 金流安全隔離</span>' +
-          '<h2>第三方數位商品金流與外部網站</h2>' +
-          '<p>本站販售之延伸數位教材與免費工具贊助，均導向第三方創作者電商平台 <strong>Portaly（傳送門）</strong> 及其合作合法金流機構進行加密結帳與檔案發送。付款過程中輸入之信用卡、LINE Pay 或超商繳費資訊皆由該金流平台直接處理，<strong>本站伺服器不會經手、側錄或儲存您的任何付款資訊</strong>。</p>' +
-          '<p>透過本站連結前往外部網站（如 Portaly、GTO Wizard、Hand2Note、PokerTracker 4 或各參考文獻來源）後，將適用各該第三方網站之隱私權政策。</p>' +
+          '<span class="legal-kicker">04 · 金流安全隔離與雲端帳號同步</span>' +
+          '<h2>第三方數位商品金流與 Supabase 雲端同步</h2>' +
+          '<p>本站販售之延伸數位教材、Pro 進階方案與自願贊助，均導向第三方合法金流／電商平台（<strong>Portaly 傳送門</strong> 或 <strong>Lemon Squeezy</strong>）進行加密結帳與發票／稅務處理。付款過程中輸入之信用卡、LINE Pay 或超商繳費資訊皆由該金流平台直接處理，<strong>本站不會經手、側錄或儲存您的任何付款資訊</strong>。</p>' +
+          '<p>若您主動選擇登入雲端帳號（透過 <strong>Supabase Auth</strong> 進行 Google 或 Email 驗證），本站僅儲存您的電子郵件、Pro 方案狀態與學習進度／錯題本資料以供跨裝置同步；您隨時可聯繫客服申請刪除帳號與雲端進度。</p>' +
+          '<p>透過本站連結前往外部網站（如 Portaly、Lemon Squeezy、GTO Wizard、Hand2Note、PokerTracker 4 或各參考文獻來源）後，將適用各該第三方網站之隱私權政策。</p>' +
         '</article>' +
 
         '<article class="legal-card">' +
@@ -199,10 +200,10 @@
     return (
       '<div class="legal-grid">' +
         '<article class="legal-card">' +
-          '<span class="legal-kicker">01 · 核心功能免費</span>' +
-          '<h2>站內核心學習功能永久免費</h2>' +
-          '<p>本網站目前提供之 <strong>54 堂圖解課程、40 組 6-Max 範圍矩陣、6 人擬真 AI 實戰練習桌、雙軌覆盤室、14 種隨機練習與 4 項計算工具</strong> 皆為完全免費開放使用。</p>' +
-          '<p>本站<strong>不存在</strong>任何強制試用轉自動扣款、隱藏定期續訂或未經授權收費機制，您無須綁定信用卡即可永久使用免費核心功能。</p>' +
+          '<span class="legal-kicker">01 · 免費入門與 Pro 方案</span>' +
+          '<h2>免費入門功能永久保留・Pro 方案透明計費</h2>' +
+          '<p>本站提供之 <strong>新手入門課程、260+ 術語百科與 FAQ、6 人桌 5 大位置基礎開池範圍表、4 項計算工具，以及每日模擬練習與 AI 實戰試打</strong> 永久免費開放使用，無須綁定信用卡。</p>' +
+          '<p>若選擇升級 <strong>Pro 進階方案</strong>（一次買斷早鳥版或月／年訂閱制），均由 Portaly 或 Lemon Squeezy 明確顯示金額與方案內容後由您主動結帳，<strong>絕不存在</strong>未經告知之隱藏扣款；訂閱制可隨時於帳單管理頁一鍵取消續訂。</p>' +
         '</article>' +
 
         '<article class="legal-card">' +
@@ -264,7 +265,7 @@
         '<article class="legal-card">' +
           '<span class="legal-kicker">01 · 創立理念</span>' +
           '<h2>關於 GTO 撲克學院（Poker GTO Lab）</h2>' +
-          '<p>我們致力於為繁體中文學習者打造一個<strong>免費、免註冊、零賭博誘惑</strong>的德州撲克賽局理論（GTO）與機率思維訓練室。</p>' +
+          '<p>我們致力於為繁體中文學習者打造一個<strong>免費入門、系統化、零賭博誘惑</strong>的德州撲克賽局理論（GTO）與機率思維訓練室。</p>' +
           '<p>透過視覺化的 13×13 範圍矩陣、6 人擬真 AI 實戰練習桌、雙軌教練覆盤診斷與循序漸進的 54 堂圖解課，讓新手不必接觸高風險真錢牌局，就能在安全純粹的環境中建立紮實的數學期望值（EV）與賽局邏輯。</p>' +
         '</article>' +
 

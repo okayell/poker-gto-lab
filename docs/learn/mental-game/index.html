@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b0f14">
+  <title>撲克心理學：Tilt、A-Game 與決策品質｜德州撲克圖解課｜GTO 撲克學院｜Poker GTO Lab</title>
+  <meta name="description" content="撲克心理學：Tilt、A-Game 與決策品質：Tilt 是情緒綁架決策：認出 Tilt 類型、用數字理解變異數、用決策品質取代輸贏，再用停損保護 A-Game。">
+  <link rel="canonical" href="https://poker-gto-lab.pages.dev/learn/mental-game/">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="GTO 撲克學院｜Poker GTO Lab">
+  <meta property="og:title" content="撲克心理學：Tilt、A-Game 與決策品質｜德州撲克圖解課｜GTO 撲克學院｜Poker GTO Lab">
+  <meta property="og:description" content="撲克心理學：Tilt、A-Game 與決策品質：Tilt 是情緒綁架決策：認出 Tilt 類型、用數字理解變異數、用決策品質取代輸贏，再用停損保護 A-Game。">
+  <meta property="og:url" content="https://poker-gto-lab.pages.dev/learn/mental-game/">
+  <style>:root{--bg:#0b0f14;--card:#131a23;--card2:#18222e;--border:rgba(255,255,255,.1);--text:#edf2f7;--muted:#9aa8b8;--accent:#26b88a;--accent2:#5be2b5;--coral:#f06449;--gold:#f59e0b}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:radial-gradient(circle at 85% 0%,rgba(38,184,138,.12),transparent 45%),var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;line-height:1.72;min-height:100vh}
+a{color:var(--accent2);text-decoration:none}
+a:hover{text-decoration:underline}
+.wrap{max-width:860px;margin:0 auto;padding:24px 18px 64px}
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 0 22px;border-bottom:1px solid var(--border);margin-bottom:26px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:18px;color:#fff}
+.brand-ic{width:34px;height:34px;border-radius:10px;background:rgba(38,184,138,.16);border:1px solid rgba(38,184,138,.45);display:inline-flex;align-items:center;justify-content:center;color:var(--accent2)}
+.top-links{display:flex;gap:14px;font-size:14px;font-weight:600;flex-wrap:wrap}
+.crumb{font-size:13px;color:var(--muted);margin-bottom:14px}
+.crumb a{color:var(--muted)}
+.hero{background:var(--card);border:1px solid var(--border);border-radius:18px;padding:26px 24px;margin-bottom:22px}
+.kicker{display:inline-block;background:rgba(38,184,138,.15);border:1px solid rgba(38,184,138,.4);color:var(--accent2);font-size:12px;font-weight:800;padding:4px 12px;border-radius:99px;margin-bottom:12px}
+h1{font-size:clamp(24px,4vw,34px);line-height:1.28;color:#fff;margin-bottom:12px}
+.lead{color:#cfd9e5;font-size:16px}
+.cta-bar{display:flex;gap:12px;flex-wrap:wrap;margin-top:18px}
+.btn{display:inline-flex;align-items:center;gap:8px;padding:11px 20px;border-radius:12px;font-weight:800;font-size:15px;border:1px solid var(--border);background:var(--card2);color:#fff}
+.btn.primary{background:linear-gradient(135deg,#26b88a,#178a65);border-color:#39d6a4;color:#04150f}
+.btn:hover{text-decoration:none;filter:brightness(1.08)}
+.card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:22px 24px;margin-bottom:18px}
+.card h2{font-size:19px;color:#fff;margin-bottom:12px}
+.card p{margin-bottom:12px;color:#d6e0ec}
+.card p:last-child{margin-bottom:0}
+.kp-list{list-style:none;display:grid;gap:10px}
+.kp-list li{background:var(--card2);border-left:4px solid var(--accent);padding:10px 14px;border-radius:10px;color:#e6eef7}
+.analogy{background:rgba(245,158,11,.1);border:1px solid rgba(245,158,11,.35);border-radius:14px;padding:16px 18px;color:#fde68a;margin-bottom:18px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}
+.item-card{display:block;background:var(--card);border:1px solid var(--border);border-radius:14px;padding:14px 16px;color:var(--text)}
+.item-card:hover{border-color:rgba(38,184,138,.55);text-decoration:none}
+.item-card b{display:block;color:#fff;font-size:15px;margin-bottom:4px}
+.item-card small{color:var(--muted);font-size:13px;display:block;line-height:1.45}
+.pill-row{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.pill{display:inline-block;background:var(--card2);border:1px solid var(--border);border-radius:99px;padding:5px 12px;font-size:13px;color:#d6e0ec}
+.pager{display:flex;justify-content:space-between;gap:12px;margin-top:26px;flex-wrap:wrap}
+details.faq-item{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:16px 18px;margin-bottom:10px}
+details.faq-item summary{cursor:pointer;font-weight:800;color:#fff;font-size:16px;list-style:none}
+details.faq-item p{margin-top:10px;color:#cfd9e5;font-size:15px}
+.footer{margin-top:42px;padding-top:20px;border-top:1px solid var(--border);font-size:13px;color:var(--muted);display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px}
+</style>
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "Article", "headline": "撲克心理學：Tilt、A-Game 與決策品質", "description": "撲克心理學：Tilt、A-Game 與決策品質：Tilt 是情緒綁架決策：認出 Tilt 類型、用數字理解變異數、用決策品質取代輸贏，再用停損保護 A-Game。", "inLanguage": "zh-TW", "mainEntityOfPage": "https://poker-gto-lab.pages.dev/learn/mental-game/", "author": {"@type": "Organization", "name": "GTO 撲克學院｜Poker GTO Lab"}, "publisher": {"@type": "Organization", "name": "GTO 撲克學院｜Poker GTO Lab"}, "dateModified": "2026-12-11"}</script>
+</head>
+<body>
+  <div class="wrap">
+    <header class="topbar">
+      <a class="brand" href="../../#/home"><span class="brand-ic">♠</span><span>GTO 撲克學院</span></a>
+      <nav class="top-links" aria-label="快速導覽">
+        <a href="../../learn/">54 堂圖解課</a>
+        <a href="../../glossary/">260+ 術語辭典</a>
+        <a href="../../faq/">新手 FAQ</a>
+        <a href="../../#/ranges">74 組範圍表</a>
+        <a href="../../#/play">6 人 AI 實戰桌</a>
+      </nav>
+    </header>
+    <div class="crumb"><a href="../../#/home">首頁</a> / <a href="../">圖解課程</a> / 實戰進階</div><article class="hero"><span class="kicker">實戰進階 · 約 14 分鐘</span><h1>🧘 撲克心理學：Tilt、A-Game 與決策品質</h1><p class="lead">Tilt 是情緒綁架決策：認出 Tilt 類型、用數字理解變異數、用決策品質取代輸贏，再用停損保護 A-Game。</p><div class="cta-bar"><a class="btn primary" href="../../#/learn/mental-game">▶ 在互動課室讀完整圖解＋隨堂測驗</a><a class="btn" href="../../#/quiz?topic=mental-game">🎯 刷本課練習題</a></div></article><section class="card"><h2>本課核心重點</h2><ul class="kp-list"><li>Tilt 不只一種：運氣差、不公平、討厭輸、犯錯、自以為是、報復、絕望，各有不同根源，要對症下藥。</li><li>毛毛蟲理論：進步最快的方法通常是把 C-Game 往上拉，少犯最糟的錯，比學新招更快提升勝率。</li><li>變異數很大：5bb/100、標準差 100bb/100 的贏家打 1 萬手仍有約 31% 機率虧損；打 10 萬手約六成機率遇到 20 個買入以上的下風期。</li><li>用決策品質評分而不是輸贏：AA 對 KK 全下約 82% 會贏，輸掉那 18% 不代表打錯。</li><li>開打前寫好停損（例如輸 3 個買入或出現 2 個 Tilt 訊號就離桌），睡眠不足、喝酒時不要打牌。</li></ul></section><section class="card"><h2>課程精華導讀</h2><div class="pill-row" style="margin-bottom:14px"><span class="pill">1. Tilt 是什麼？不只是「生氣」</span><span class="pill">2. 七種 Tilt：先找出你是哪一種</span><span class="pill">3. A / B / C-Game 與毛毛蟲理論</span><span class="pill">4. 變異數與下風期：用數字看清運氣有多大</span><span class="pill">5. 結果導向 vs 決策品質</span><span class="pill">6. 暖身、收心、停損與健康</span><span class="pill">💡 觀念分析與迷思破解：撲克心理學，別讓「上頭（Tilt）」偷走你的大腦</span></div><p>Tilt（情緒失控、上頭）指的是：情緒讓你偏離自己平常的正確打法。它不一定是暴怒，也可能是害怕、焦慮、不耐煩，甚至是贏太多之後的自大。</p><p>心理教練 Jared Tendler 在《The Mental Game of Poker》中把 Tilt 拆成七種。原因不同，解法也不同；只會說「冷靜點」通常沒用。</p><p>下風期其實是一面照妖鏡：把當下腦中冒出的那句話原封不動寫下來，再對照上表，就能看出自己真正的 Tilt 類型，例如「我永遠贏不了翻硬幣」屬於不公平 Tilt，「這手我怎麼會打成這樣」屬於犯錯 Tilt。</p><p>Tendler 用 毛毛蟲（Inchworm） 比喻進步：前腳是你的 A-Game，後腳是你的 C-Game。學新觀念讓前腳往前伸；修正最糟的錯誤讓後腳跟上。只伸前腳、後腳不動，你的表現只會越來越不穩定。</p><p>實作方法：寫下「我的 C-Game 長什麼樣子」，例如「被 3-Bet 三次後開始亂 4-Bet」「連輸兩個大底池後翻前範圍變鬆」。清單越具體，下次越早認得出來；每個月檢查一次，劃掉已經不再發生的項目，就是後腳往前移的證據。</p><p>6-max 無限注現金桌每百手的標準差（SD）大約在 80–100bb 之間。以勝率 +5bb/100、SD 100bb/100 的穩定贏家為例：</p></section><nav class="pager"><a class="btn" href="../live-tells/">← 上一課：現場馬腳與線上時間馬腳</a><a class="btn" href="../bankroll-mindset/">下一課：資金管理、變異數與頂尖牌手心態 →</a></nav>
+    <footer class="footer">
+      <span>♠ GTO 撲克學院（Poker GTO Lab）— 繁體中文德州撲克 GTO 策略與機率教學室</span>
+      <span><a href="../../#/pro">Pro 進階方案</a> · <a href="../../#/legal/terms">非博弈聲明</a> · <a href="../../#/legal/privacy">隱私權政策</a></span>
+    </footer>
+  </div>
+</body>
+</html>

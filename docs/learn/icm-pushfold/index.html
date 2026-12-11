@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b0f14">
+  <title>ICM 與短碼推擠（Push / Fold）｜德州撲克圖解課｜GTO 撲克學院｜Poker GTO Lab</title>
+  <meta name="description" content="ICM 與短碼推擠（Push / Fold）：ICM 把籌碼換算成獎金期望值：輸的痛大於贏的爽，泡沫期跟全下要更高勝率；約 15bb 以下改用推或棄。">
+  <link rel="canonical" href="https://poker-gto-lab.pages.dev/learn/icm-pushfold/">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="GTO 撲克學院｜Poker GTO Lab">
+  <meta property="og:title" content="ICM 與短碼推擠（Push / Fold）｜德州撲克圖解課｜GTO 撲克學院｜Poker GTO Lab">
+  <meta property="og:description" content="ICM 與短碼推擠（Push / Fold）：ICM 把籌碼換算成獎金期望值：輸的痛大於贏的爽，泡沫期跟全下要更高勝率；約 15bb 以下改用推或棄。">
+  <meta property="og:url" content="https://poker-gto-lab.pages.dev/learn/icm-pushfold/">
+  <style>:root{--bg:#0b0f14;--card:#131a23;--card2:#18222e;--border:rgba(255,255,255,.1);--text:#edf2f7;--muted:#9aa8b8;--accent:#26b88a;--accent2:#5be2b5;--coral:#f06449;--gold:#f59e0b}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:radial-gradient(circle at 85% 0%,rgba(38,184,138,.12),transparent 45%),var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;line-height:1.72;min-height:100vh}
+a{color:var(--accent2);text-decoration:none}
+a:hover{text-decoration:underline}
+.wrap{max-width:860px;margin:0 auto;padding:24px 18px 64px}
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 0 22px;border-bottom:1px solid var(--border);margin-bottom:26px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:18px;color:#fff}
+.brand-ic{width:34px;height:34px;border-radius:10px;background:rgba(38,184,138,.16);border:1px solid rgba(38,184,138,.45);display:inline-flex;align-items:center;justify-content:center;color:var(--accent2)}
+.top-links{display:flex;gap:14px;font-size:14px;font-weight:600;flex-wrap:wrap}
+.crumb{font-size:13px;color:var(--muted);margin-bottom:14px}
+.crumb a{color:var(--muted)}
+.hero{background:var(--card);border:1px solid var(--border);border-radius:18px;padding:26px 24px;margin-bottom:22px}
+.kicker{display:inline-block;background:rgba(38,184,138,.15);border:1px solid rgba(38,184,138,.4);color:var(--accent2);font-size:12px;font-weight:800;padding:4px 12px;border-radius:99px;margin-bottom:12px}
+h1{font-size:clamp(24px,4vw,34px);line-height:1.28;color:#fff;margin-bottom:12px}
+.lead{color:#cfd9e5;font-size:16px}
+.cta-bar{display:flex;gap:12px;flex-wrap:wrap;margin-top:18px}
+.btn{display:inline-flex;align-items:center;gap:8px;padding:11px 20px;border-radius:12px;font-weight:800;font-size:15px;border:1px solid var(--border);background:var(--card2);color:#fff}
+.btn.primary{background:linear-gradient(135deg,#26b88a,#178a65);border-color:#39d6a4;color:#04150f}
+.btn:hover{text-decoration:none;filter:brightness(1.08)}
+.card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:22px 24px;margin-bottom:18px}
+.card h2{font-size:19px;color:#fff;margin-bottom:12px}
+.card p{margin-bottom:12px;color:#d6e0ec}
+.card p:last-child{margin-bottom:0}
+.kp-list{list-style:none;display:grid;gap:10px}
+.kp-list li{background:var(--card2);border-left:4px solid var(--accent);padding:10px 14px;border-radius:10px;color:#e6eef7}
+.analogy{background:rgba(245,158,11,.1);border:1px solid rgba(245,158,11,.35);border-radius:14px;padding:16px 18px;color:#fde68a;margin-bottom:18px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}
+.item-card{display:block;background:var(--card);border:1px solid var(--border);border-radius:14px;padding:14px 16px;color:var(--text)}
+.item-card:hover{border-color:rgba(38,184,138,.55);text-decoration:none}
+.item-card b{display:block;color:#fff;font-size:15px;margin-bottom:4px}
+.item-card small{color:var(--muted);font-size:13px;display:block;line-height:1.45}
+.pill-row{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.pill{display:inline-block;background:var(--card2);border:1px solid var(--border);border-radius:99px;padding:5px 12px;font-size:13px;color:#d6e0ec}
+.pager{display:flex;justify-content:space-between;gap:12px;margin-top:26px;flex-wrap:wrap}
+details.faq-item{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:16px 18px;margin-bottom:10px}
+details.faq-item summary{cursor:pointer;font-weight:800;color:#fff;font-size:16px;list-style:none}
+details.faq-item p{margin-top:10px;color:#cfd9e5;font-size:15px}
+.footer{margin-top:42px;padding-top:20px;border-top:1px solid var(--border);font-size:13px;color:var(--muted);display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px}
+</style>
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "Article", "headline": "ICM 與短碼推擠（Push / Fold）", "description": "ICM 與短碼推擠（Push / Fold）：ICM 把籌碼換算成獎金期望值：輸的痛大於贏的爽，泡沫期跟全下要更高勝率；約 15bb 以下改用推或棄。", "inLanguage": "zh-TW", "mainEntityOfPage": "https://poker-gto-lab.pages.dev/learn/icm-pushfold/", "author": {"@type": "Organization", "name": "GTO 撲克學院｜Poker GTO Lab"}, "publisher": {"@type": "Organization", "name": "GTO 撲克學院｜Poker GTO Lab"}, "dateModified": "2026-12-11"}</script>
+</head>
+<body>
+  <div class="wrap">
+    <header class="topbar">
+      <a class="brand" href="../../#/home"><span class="brand-ic">♠</span><span>GTO 撲克學院</span></a>
+      <nav class="top-links" aria-label="快速導覽">
+        <a href="../../learn/">54 堂圖解課</a>
+        <a href="../../glossary/">260+ 術語辭典</a>
+        <a href="../../faq/">新手 FAQ</a>
+        <a href="../../#/ranges">74 組範圍表</a>
+        <a href="../../#/play">6 人 AI 實戰桌</a>
+      </nav>
+    </header>
+    <div class="crumb"><a href="../../#/home">首頁</a> / <a href="../">圖解課程</a> / 實戰進階</div><article class="hero"><span class="kicker">實戰進階 · 約 16 分鐘</span><h1>🧮 ICM 與短碼推擠（Push / Fold）</h1><p class="lead">ICM 把籌碼換算成獎金期望值：輸的痛大於贏的爽，泡沫期跟全下要更高勝率；約 15bb 以下改用推或棄。</p><div class="cta-bar"><a class="btn primary" href="../../#/learn/icm-pushfold">▶ 在互動課室讀完整圖解＋隨堂測驗</a><a class="btn" href="../../#/quiz?topic=icm-pushfold">🎯 刷本課練習題</a></div></article><section class="card"><h2>本課核心重點</h2><ul class="kp-list"><li>ICM（Malmuth–Harville）：拿第 1 名的機率 = 你的籌碼占比，再依序推算其他名次；籌碼價值不是線性的，大碼的籌碼打折、短碼的籌碼加值。</li><li>Bubble Factor = 輸掉時失去的獎金期望值 ÷ 贏時增加的期望值；等額全下所需勝率 = BF ÷（BF + 1）。BF 1.18 就要 54%，而不是 50%。</li><li>泡沫期被大籌碼覆蓋的中籌碼 BF 最高、最該收緊；覆蓋別人的大籌碼 BF 較低，可以大範圍施壓。</li><li>HoldemResources 單挑推擠 Nash（無前注）：10bb 時小盲約推 58%、大盲約跟 37%；15bb 時約 46% / 29%。</li><li>約 15bb 以下考慮推擠；現代多人桌解法常混用最小加注，純推擠表最適合 SNG、Spin &amp; Go 與單挑。</li></ul></section><section class="card"><h2>課程精華導讀</h2><div class="pill-row" style="margin-bottom:14px"><span class="pill">1. ICM 是什麼？把籌碼換算成「獎金期望值」</span><span class="pill">2. 算給你看：3 人分 50 / 30 / 20 的獎金</span><span class="pill">3. 風險溢價與 Bubble Factor：為什麼要更高勝率</span><span class="pill">4. 泡沫期：大籌碼施壓、中籌碼收緊</span><span class="pill">5. 短碼推擠（Push / Fold）：約 15bb 以下的武器</span><span class="pill">6. 牌例：10bb 單挑的盲注大戰</span><span class="pill">7. 動手實作：互動 ICM 獎金權益 ＆ 氣泡係數計算器</span><span class="pill">💡 觀念分析與迷思破解：ICM 與推擠，不用背表也能感受「籌碼壓迫感」</span></div><p>ICM（Independent Chip Model，獨立籌碼模型）又稱 Malmuth–Harville 模型：它假設大家技術相同，只用「現在的籌碼量」估計每個人拿到各名次的機率，再換算成獎金期望值（$EV）。這個模型最早由 David Harville 在 1973 年用於賽馬，1987 年 Mason Malmuth 把它帶進撲克。</p><p>依此類推算出每種名次順序的機率，乘上對應獎金再加總，就是你的 ICM 期望值。現金桌的籌碼是「線性」的（多一倍籌碼＝多一倍錢）；錦標賽的籌碼經過 ICM 換算後，是 非線性 的。</p><p>獎金池 $1,000：第 1 名 $500、第 2 名 $300、第 3 名 $200。三人籌碼 A 6,000、B 3,000、C 1,000（共 10,000）。</p><p>A 握有 60% 籌碼，卻只值獎金池的 41.2%；C 只有 10% 籌碼，卻值 24.9%（因為已經保底 $200）。這就是「大碼的籌碼打折、短碼的籌碼加值」。</p><p>GTO Wizard 的經典例子：10 人 SNG、每人 1,000 籌碼、獎金 $500 / $300 / $200，每人期望值 $100。第一手兩人全下：輸家從 $100 變 $0；贏家籌碼翻倍，期望值卻只升到 $184.44（只多 $84.44），其他 8 人什麼都沒做，各自多了 $1.94。所以 BF = 100 ÷ 84.44 ≈ 1.18，跟注全下需要約 54% 勝率，而不是 50%。</p><p>獎金結構也會改變 BF：GTO Wizard 模擬 180 人賽泡沫、6 位玩家各 20bb 時，標準結構 BF 約 1.41（需 59% 勝率）、平坦結構約 1.48（60%）、陡峭結構約 1.35（57%）；贏家通吃賽事 BF = 1，而所有晉級者獎品相同的衛星賽，BF 可高達 27（需約 96% 勝率），連 AA 都可能該棄牌。</p></section><nav class="pager"><a class="btn" href="../mtt-basics/">← 上一課：錦標賽（MTT）入門</a><a class="btn" href="../solver-basics/">下一課：Solver 入門：怎麼用 GTO 軟體學習 →</a></nav>
+    <footer class="footer">
+      <span>♠ GTO 撲克學院（Poker GTO Lab）— 繁體中文德州撲克 GTO 策略與機率教學室</span>
+      <span><a href="../../#/pro">Pro 進階方案</a> · <a href="../../#/legal/terms">非博弈聲明</a> · <a href="../../#/legal/privacy">隱私權政策</a></span>
+    </footer>
+  </div>
+</body>
+</html>

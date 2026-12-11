@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b0f14">
+  <title>讀牌：一條街一條街縮小對手範圍｜德州撲克圖解課｜GTO 撲克學院｜Poker GTO Lab</title>
+  <meta name="description" content="讀牌：一條街一條街縮小對手範圍：讀牌不是猜對手拿哪一手，而是從翻前範圍開始，每條街依行動刪掉不合理的牌，最後數價值與詐唬各有幾組。">
+  <link rel="canonical" href="https://poker-gto-lab.pages.dev/learn/hand-reading/">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="GTO 撲克學院｜Poker GTO Lab">
+  <meta property="og:title" content="讀牌：一條街一條街縮小對手範圍｜德州撲克圖解課｜GTO 撲克學院｜Poker GTO Lab">
+  <meta property="og:description" content="讀牌：一條街一條街縮小對手範圍：讀牌不是猜對手拿哪一手，而是從翻前範圍開始，每條街依行動刪掉不合理的牌，最後數價值與詐唬各有幾組。">
+  <meta property="og:url" content="https://poker-gto-lab.pages.dev/learn/hand-reading/">
+  <style>:root{--bg:#0b0f14;--card:#131a23;--card2:#18222e;--border:rgba(255,255,255,.1);--text:#edf2f7;--muted:#9aa8b8;--accent:#26b88a;--accent2:#5be2b5;--coral:#f06449;--gold:#f59e0b}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:radial-gradient(circle at 85% 0%,rgba(38,184,138,.12),transparent 45%),var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;line-height:1.72;min-height:100vh}
+a{color:var(--accent2);text-decoration:none}
+a:hover{text-decoration:underline}
+.wrap{max-width:860px;margin:0 auto;padding:24px 18px 64px}
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 0 22px;border-bottom:1px solid var(--border);margin-bottom:26px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:18px;color:#fff}
+.brand-ic{width:34px;height:34px;border-radius:10px;background:rgba(38,184,138,.16);border:1px solid rgba(38,184,138,.45);display:inline-flex;align-items:center;justify-content:center;color:var(--accent2)}
+.top-links{display:flex;gap:14px;font-size:14px;font-weight:600;flex-wrap:wrap}
+.crumb{font-size:13px;color:var(--muted);margin-bottom:14px}
+.crumb a{color:var(--muted)}
+.hero{background:var(--card);border:1px solid var(--border);border-radius:18px;padding:26px 24px;margin-bottom:22px}
+.kicker{display:inline-block;background:rgba(38,184,138,.15);border:1px solid rgba(38,184,138,.4);color:var(--accent2);font-size:12px;font-weight:800;padding:4px 12px;border-radius:99px;margin-bottom:12px}
+h1{font-size:clamp(24px,4vw,34px);line-height:1.28;color:#fff;margin-bottom:12px}
+.lead{color:#cfd9e5;font-size:16px}
+.cta-bar{display:flex;gap:12px;flex-wrap:wrap;margin-top:18px}
+.btn{display:inline-flex;align-items:center;gap:8px;padding:11px 20px;border-radius:12px;font-weight:800;font-size:15px;border:1px solid var(--border);background:var(--card2);color:#fff}
+.btn.primary{background:linear-gradient(135deg,#26b88a,#178a65);border-color:#39d6a4;color:#04150f}
+.btn:hover{text-decoration:none;filter:brightness(1.08)}
+.card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:22px 24px;margin-bottom:18px}
+.card h2{font-size:19px;color:#fff;margin-bottom:12px}
+.card p{margin-bottom:12px;color:#d6e0ec}
+.card p:last-child{margin-bottom:0}
+.kp-list{list-style:none;display:grid;gap:10px}
+.kp-list li{background:var(--card2);border-left:4px solid var(--accent);padding:10px 14px;border-radius:10px;color:#e6eef7}
+.analogy{background:rgba(245,158,11,.1);border:1px solid rgba(245,158,11,.35);border-radius:14px;padding:16px 18px;color:#fde68a;margin-bottom:18px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}
+.item-card{display:block;background:var(--card);border:1px solid var(--border);border-radius:14px;padding:14px 16px;color:var(--text)}
+.item-card:hover{border-color:rgba(38,184,138,.55);text-decoration:none}
+.item-card b{display:block;color:#fff;font-size:15px;margin-bottom:4px}
+.item-card small{color:var(--muted);font-size:13px;display:block;line-height:1.45}
+.pill-row{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.pill{display:inline-block;background:var(--card2);border:1px solid var(--border);border-radius:99px;padding:5px 12px;font-size:13px;color:#d6e0ec}
+.pager{display:flex;justify-content:space-between;gap:12px;margin-top:26px;flex-wrap:wrap}
+details.faq-item{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:16px 18px;margin-bottom:10px}
+details.faq-item summary{cursor:pointer;font-weight:800;color:#fff;font-size:16px;list-style:none}
+details.faq-item p{margin-top:10px;color:#cfd9e5;font-size:15px}
+.footer{margin-top:42px;padding-top:20px;border-top:1px solid var(--border);font-size:13px;color:var(--muted);display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px}
+</style>
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "Article", "headline": "讀牌：一條街一條街縮小對手範圍", "description": "讀牌：一條街一條街縮小對手範圍：讀牌不是猜對手拿哪一手，而是從翻前範圍開始，每條街依行動刪掉不合理的牌，最後數價值與詐唬各有幾組。", "inLanguage": "zh-TW", "mainEntityOfPage": "https://poker-gto-lab.pages.dev/learn/hand-reading/", "author": {"@type": "Organization", "name": "GTO 撲克學院｜Poker GTO Lab"}, "publisher": {"@type": "Organization", "name": "GTO 撲克學院｜Poker GTO Lab"}, "dateModified": "2026-12-11"}</script>
+</head>
+<body>
+  <div class="wrap">
+    <header class="topbar">
+      <a class="brand" href="../../#/home"><span class="brand-ic">♠</span><span>GTO 撲克學院</span></a>
+      <nav class="top-links" aria-label="快速導覽">
+        <a href="../../learn/">54 堂圖解課</a>
+        <a href="../../glossary/">260+ 術語辭典</a>
+        <a href="../../faq/">新手 FAQ</a>
+        <a href="../../#/ranges">74 組範圍表</a>
+        <a href="../../#/play">6 人 AI 實戰桌</a>
+      </nav>
+    </header>
+    <div class="crumb"><a href="../../#/home">首頁</a> / <a href="../">圖解課程</a> / 翻後系統</div><article class="hero"><span class="kicker">翻後系統 · 約 14 分鐘</span><h1>🔍 讀牌：一條街一條街縮小對手範圍</h1><p class="lead">讀牌不是猜對手拿哪一手，而是從翻前範圍開始，每條街依行動刪掉不合理的牌，最後數價值與詐唬各有幾組。</p><div class="cta-bar"><a class="btn primary" href="../../#/learn/hand-reading">▶ 在互動課室讀完整圖解＋隨堂測驗</a><a class="btn" href="../../#/quiz?topic=hand-reading">🎯 刷本課練習題</a></div></article><section class="card"><h2>本課核心重點</h2><ul class="kp-list"><li>讀牌是追蹤「範圍」而不是猜一手牌：翻前依位置定範圍，每條街問「哪些牌會這樣打」，把不符合的刪掉。</li><li>組合數：對子 6、同花 4、不同花 12；牌面與自己手上的牌會移除組合，例如牌面有一張 K 時，KK 剩 3 組、AK 剩 12 組。</li><li>尺度是線索：小注範圍寬且合併、幾乎不縮範圍；大注與超池範圍極化、中等牌大多消失；過牌代表範圍被封頂。</li><li>河牌把對手範圍分成價值、中段、詐唬；純抓詐牌的勝率 = 詐唬 ÷（價值 + 詐唬），對手下滿池時需要 33.3%。</li><li>速算：價值組合 ÷ 2 = 對手下滿池時你打平所需的詐唬數；他實際會詐唬的組合比這少，就棄牌。</li></ul></section><section class="card"><h2>課程精華導讀</h2><div class="pill-row" style="margin-bottom:14px"><span class="pill">1. 讀牌不是猜一手牌，而是縮小嫌犯名單</span><span class="pill">2. 組合數：讀牌的計算機</span><span class="pill">3. 一條街一條街縮小範圍</span><span class="pill">4. 用下注尺度與時機縮範圍</span><span class="pill">5. 把範圍分成價值、中段、詐唬</span><span class="pill">6. 完整讀牌牌例：JJ 面對 UTG 三槍</span><span class="pill">💡 觀念分析與迷思破解：讀牌不是通靈，是無聊的「漏斗篩選法」</span><span class="pill">7. 下一步</span></div><p>新手常說「我覺得他有 AK」；高手會說「他這樣打，範圍裡大概有 39 組價值、33 組詐唬」。讀牌的標準流程只有四步：</p><p>每種起手牌的組合數是固定的： 口袋對子 6 組、同花 4 組、不同花 12 組 （全部 1326 組）。但牌面和你手上的牌會「用掉」一些牌，組合數就跟著減少：</p><p>看最後兩行：你手上的兩張 J 擋掉了對手一半的 QJ、AJ，而這些正是 KsTs4d 上的順子聽牌——也就是對手未來可能拿來詐唬的牌。這就是 阻擋牌（Blocker） 影響讀牌的方式。</p><p>翻前範圍決定一切 ：同樣是 7s6s5d 翻牌，UTG 的簡化開池範圍扣掉牌面後約 202 組，能組成順子、暗三條、兩對的只有 98s 4 組、 77 / 66 / 55 各 3 組、 76s 3 組，共 16 組（約 7.9%）；而 BB 防守 BTN 的範圍裡有 98、84s、43s（順子）、76、75s、65（兩對）與 77–55（暗三條），堅果比例高得多。翻前範圍定錯，後面每一步都會跟著錯。</p><p>時機也是線索 ：一直過牌跟注的人，在同花完成的河牌突然領先大注，範圍會大幅偏向同花；翻牌、轉牌都積極下注的人，在聽牌破產的河牌繼續下注，就要把破產聽牌算進他的詐唬。前後行動是否「說得通」，比單一動作更重要。</p><p>對手在河牌下大注時，他的中段大多已經不在下注範圍裡，你只需要比較兩端：價值有幾組、詐唬有幾組。</p></section><nav class="pager"><a class="btn" href="../draws-play/">← 上一課：聽牌怎麼打：半詐唬、跟注與放棄</a><a class="btn" href="../3bet-pots/">下一課：3-Bet 底池的翻後策略 →</a></nav>
+    <footer class="footer">
+      <span>♠ GTO 撲克學院（Poker GTO Lab）— 繁體中文德州撲克 GTO 策略與機率教學室</span>
+      <span><a href="../../#/pro">Pro 進階方案</a> · <a href="../../#/legal/terms">非博弈聲明</a> · <a href="../../#/legal/privacy">隱私權政策</a></span>
+    </footer>
+  </div>
+</body>
+</html>

@@ -98,8 +98,9 @@
 
   function lessonCard(l, no, isNext) {
     const done = ui.isDone(l.id);
-    return '<a class="lesson-card ' + (done ? 'done' : '') + (isNext ? ' next' : '') + '" href="#/learn/' + l.id + '">' +
-      '<div class="lc-top"><span class="lc-ic">' + (l.icon || '📘') + '</span><span class="lc-no">' + (done ? '✓ 已完成' : isNext ? '👉 下一課' : '第 ' + no + ' 課') + '</span></div>' +
+    const locked = GTO.Pro && !GTO.Pro.canAccessLesson(l);
+    return '<a class="lesson-card ' + (done ? 'done' : '') + (isNext ? ' next' : '') + (locked ? ' is-pro-locked' : '') + '" href="#/learn/' + l.id + '">' +
+      '<div class="lc-top"><span class="lc-ic">' + (l.icon || '📘') + '</span><span class="lc-no">' + (locked ? '🔒 Pro' : done ? '✓ 已完成' : isNext ? '👉 下一課' : '第 ' + no + ' 課') + '</span></div>' +
       '<h3>' + esc(l.title) + '</h3>' +
       '<p>' + esc(l.tldr || l.summary || '') + '</p>' +
       '<div class="lc-meta"><span>⏱ ' + (l.minutes || 5) + ' 分鐘</span>' + ui.levelStars(l.level) + '</div>' +
@@ -213,7 +214,16 @@
             '<div class="keypoints"><div class="kp-title">📌 本課你會學到</div><ul>' + l.keyPoints.map((k) => '<li>' + esc(k) + '</li>').join('') + '</ul></div>'
           ) : '') +
           '<details class="toc-inline" id="lessonTocInline" hidden><summary>📑 本課目錄</summary><ol class="toc"></ol></details>' +
-          '<div class="lesson-body" id="lessonBody">' + l.html + extraWidgetsHtml(l) + '</div>' +
+          '<div class="lesson-body" id="lessonBody">' +
+            (GTO.Pro && !GTO.Pro.canAccessLesson(l)
+              ? GTO.Pro.lockCardHtml({
+                  title: '🔒 「' + l.title + '」為 Pro 進階課程',
+                  detail: '你可以免費預覽上方重點摘要；新手村與基礎篇課程永久免費開放，升級 Pro 立即解鎖全部 54 堂核心 GTO／翻後／實戰進階課與隨堂測驗！',
+                  backHref: '#/learn',
+                  backLabel: '← 回到學習地圖',
+                })
+              : (l.html + extraWidgetsHtml(l))) +
+          '</div>' +
           (qs.length ? '<section class="lesson-quiz" id="lessonQuiz"></section>' : '') +
           (l.sources && l.sources.length ? (
             '<section class="sources"><h4>📚 參考資料與延伸閱讀</h4><ul>' + l.sources.map((s) =>

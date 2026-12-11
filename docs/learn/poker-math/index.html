@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b0f14">
+  <title>底池賠率、勝率與期望值 (EV)｜德州撲克圖解課｜GTO 撲克學院｜Poker GTO Lab</title>
+  <meta name="description" content="底池賠率、勝率與期望值 (EV)：跟注前先算「要付多少、能贏多少」：只要勝率高於必要勝率（底池賠率），長期來看就是賺錢的決定。">
+  <link rel="canonical" href="https://poker-gto-lab.pages.dev/learn/poker-math/">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="GTO 撲克學院｜Poker GTO Lab">
+  <meta property="og:title" content="底池賠率、勝率與期望值 (EV)｜德州撲克圖解課｜GTO 撲克學院｜Poker GTO Lab">
+  <meta property="og:description" content="底池賠率、勝率與期望值 (EV)：跟注前先算「要付多少、能贏多少」：只要勝率高於必要勝率（底池賠率），長期來看就是賺錢的決定。">
+  <meta property="og:url" content="https://poker-gto-lab.pages.dev/learn/poker-math/">
+  <style>:root{--bg:#0b0f14;--card:#131a23;--card2:#18222e;--border:rgba(255,255,255,.1);--text:#edf2f7;--muted:#9aa8b8;--accent:#26b88a;--accent2:#5be2b5;--coral:#f06449;--gold:#f59e0b}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:radial-gradient(circle at 85% 0%,rgba(38,184,138,.12),transparent 45%),var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;line-height:1.72;min-height:100vh}
+a{color:var(--accent2);text-decoration:none}
+a:hover{text-decoration:underline}
+.wrap{max-width:860px;margin:0 auto;padding:24px 18px 64px}
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 0 22px;border-bottom:1px solid var(--border);margin-bottom:26px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:18px;color:#fff}
+.brand-ic{width:34px;height:34px;border-radius:10px;background:rgba(38,184,138,.16);border:1px solid rgba(38,184,138,.45);display:inline-flex;align-items:center;justify-content:center;color:var(--accent2)}
+.top-links{display:flex;gap:14px;font-size:14px;font-weight:600;flex-wrap:wrap}
+.crumb{font-size:13px;color:var(--muted);margin-bottom:14px}
+.crumb a{color:var(--muted)}
+.hero{background:var(--card);border:1px solid var(--border);border-radius:18px;padding:26px 24px;margin-bottom:22px}
+.kicker{display:inline-block;background:rgba(38,184,138,.15);border:1px solid rgba(38,184,138,.4);color:var(--accent2);font-size:12px;font-weight:800;padding:4px 12px;border-radius:99px;margin-bottom:12px}
+h1{font-size:clamp(24px,4vw,34px);line-height:1.28;color:#fff;margin-bottom:12px}
+.lead{color:#cfd9e5;font-size:16px}
+.cta-bar{display:flex;gap:12px;flex-wrap:wrap;margin-top:18px}
+.btn{display:inline-flex;align-items:center;gap:8px;padding:11px 20px;border-radius:12px;font-weight:800;font-size:15px;border:1px solid var(--border);background:var(--card2);color:#fff}
+.btn.primary{background:linear-gradient(135deg,#26b88a,#178a65);border-color:#39d6a4;color:#04150f}
+.btn:hover{text-decoration:none;filter:brightness(1.08)}
+.card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:22px 24px;margin-bottom:18px}
+.card h2{font-size:19px;color:#fff;margin-bottom:12px}
+.card p{margin-bottom:12px;color:#d6e0ec}
+.card p:last-child{margin-bottom:0}
+.kp-list{list-style:none;display:grid;gap:10px}
+.kp-list li{background:var(--card2);border-left:4px solid var(--accent);padding:10px 14px;border-radius:10px;color:#e6eef7}
+.analogy{background:rgba(245,158,11,.1);border:1px solid rgba(245,158,11,.35);border-radius:14px;padding:16px 18px;color:#fde68a;margin-bottom:18px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}
+.item-card{display:block;background:var(--card);border:1px solid var(--border);border-radius:14px;padding:14px 16px;color:var(--text)}
+.item-card:hover{border-color:rgba(38,184,138,.55);text-decoration:none}
+.item-card b{display:block;color:#fff;font-size:15px;margin-bottom:4px}
+.item-card small{color:var(--muted);font-size:13px;display:block;line-height:1.45}
+.pill-row{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.pill{display:inline-block;background:var(--card2);border:1px solid var(--border);border-radius:99px;padding:5px 12px;font-size:13px;color:#d6e0ec}
+.pager{display:flex;justify-content:space-between;gap:12px;margin-top:26px;flex-wrap:wrap}
+details.faq-item{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:16px 18px;margin-bottom:10px}
+details.faq-item summary{cursor:pointer;font-weight:800;color:#fff;font-size:16px;list-style:none}
+details.faq-item p{margin-top:10px;color:#cfd9e5;font-size:15px}
+.footer{margin-top:42px;padding-top:20px;border-top:1px solid var(--border);font-size:13px;color:var(--muted);display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px}
+</style>
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "Article", "headline": "底池賠率、勝率與期望值 (EV)", "description": "底池賠率、勝率與期望值 (EV)：跟注前先算「要付多少、能贏多少」：只要勝率高於必要勝率（底池賠率），長期來看就是賺錢的決定。", "inLanguage": "zh-TW", "mainEntityOfPage": "https://poker-gto-lab.pages.dev/learn/poker-math/", "author": {"@type": "Organization", "name": "GTO 撲克學院｜Poker GTO Lab"}, "publisher": {"@type": "Organization", "name": "GTO 撲克學院｜Poker GTO Lab"}, "dateModified": "2026-12-11"}</script>
+</head>
+<body>
+  <div class="wrap">
+    <header class="topbar">
+      <a class="brand" href="../../#/home"><span class="brand-ic">♠</span><span>GTO 撲克學院</span></a>
+      <nav class="top-links" aria-label="快速導覽">
+        <a href="../../learn/">54 堂圖解課</a>
+        <a href="../../glossary/">260+ 術語辭典</a>
+        <a href="../../faq/">新手 FAQ</a>
+        <a href="../../#/ranges">74 組範圍表</a>
+        <a href="../../#/play">6 人 AI 實戰桌</a>
+      </nav>
+    </header>
+    <div class="crumb"><a href="../../#/home">首頁</a> / <a href="../">圖解課程</a> / 基礎功</div><article class="hero"><span class="kicker">基礎功 · 約 12 分鐘</span><h1>🧮 底池賠率、勝率與期望值 (EV)</h1><p class="lead">跟注前先算「要付多少、能贏多少」：只要勝率高於必要勝率（底池賠率），長期來看就是賺錢的決定。</p><div class="cta-bar"><a class="btn primary" href="../../#/learn/poker-math">▶ 在互動課室讀完整圖解＋隨堂測驗</a><a class="btn" href="../../#/quiz?topic=poker-math">🎯 刷本課練習題</a></div></article><section class="card"><h2>本課核心重點</h2><ul class="kp-list"><li>必要勝率（Required Equity）= 你的跟注金額 ÷（跟注後的總底池）= 跟注額 ÷（原底池 + 對手下注 + 你的跟注額）。</li><li>二四法則（Rule of 2 and 4）：翻牌圈看兩張牌（到河牌）勝率 ≈ Outs × 4%；轉牌圈看一張牌（到河牌）勝率 ≈ Outs × 2%。</li><li>期望值 EV = （贏的機率 × 贏得的金額）− （輸的機率 × 付出的成本）；只要長期 EV &gt; 0 的決策就該執行。</li><li>熟記翻前經典對決勝率：大對子 vs 小對子 ≈ 82:18、對子 vs 兩高牌（Coin Flip）≈ 55:45、壓制牌（AK vs AQ）≈ 74:26。</li></ul></section><section class="card"><h2>課程精華導讀</h2><div class="pill-row" style="margin-bottom:14px"><span class="pill">1. 底池賠率（Pot Odds）與必要勝率公式</span><span class="pill">2. 補牌數（Outs）與二四法則（Rule of 2 and 4）</span><span class="pill">3. 翻前全下經典對決勝率速查表</span><span class="pill">4. 隱含賠率（Implied Odds）：中牌後還能多贏多少？</span><span class="pill">5. 觀念分析：牌桌上根本來不及按計算機，要怎麼用數學？</span></div><p>當對手下注時，你要不要跟注（Call），取決於你的手牌勝率（Equity）是否大於 必要勝率（Required Equity） ：</p><p>實戰最常見的下注尺度與必要勝率對照表（建議直接背起來）：</p><p>能讓你從落後逆轉成領先的未知好牌稱為 Outs（補牌） 。在牌桌上可用 二四法則 快速心算聽牌成牌率（若 Outs &gt; 8，翻牌到河牌可用 Outs × 4 − (Outs − 8) 修正）：</p><p>底池賠率只算「現在桌上的錢」。但聽牌中了以後，對手常常還會再付錢給你——把這筆「未來會多贏的錢」也算進去，就是 隱含賠率 。</p></section><nav class="pager"><a class="btn" href="../hands-combos/">← 上一課：起手牌、169 種牌型與組合數</a><a class="btn" href="../outs-odds/">下一課：Outs 與聽牌機率：二四法則完整教學 →</a></nav>
+    <footer class="footer">
+      <span>♠ GTO 撲克學院（Poker GTO Lab）— 繁體中文德州撲克 GTO 策略與機率教學室</span>
+      <span><a href="../../#/pro">Pro 進階方案</a> · <a href="../../#/legal/terms">非博弈聲明</a> · <a href="../../#/legal/privacy">隱私權政策</a></span>
+    </footer>
+  </div>
+</body>
+</html>
