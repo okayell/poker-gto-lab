@@ -13,7 +13,7 @@
 
   GTO.MONETIZE_CONFIG = {
     // ── 0. 正式網站網域（供 SEO 預渲染 canonical 與 sitemap.xml 使用）──
-    siteUrl: 'https://poker-gto-lab.pages.dev',
+    siteUrl: 'https://happycampushub.com/poker',
 
     // ── 1. Google Analytics 4 追蹤碼（留空或保留 G-XXXXXXXXXX 時不載入）──
     ga4MeasurementId: 'G-B8GN60K9V5',

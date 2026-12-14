@@ -220,11 +220,24 @@
     try {
       const sdk = await loadSupabaseSdk();
       sbClient = sdk.createClient(cfg.url, cfg.anonKey, {
-        auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true },
+        auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: 'pkce' },
       });
       const { data } = await sbClient.auth.getSession();
       state.user = (data && data.session && data.session.user) || null;
       if (state.user) await pullCloudProfileAndProgress();
+
+      // OAuth / Magic Link 回跳後清理 query 並導回 #/pro
+      try {
+        const sp = new URLSearchParams(window.location.search || '');
+        if (sp.get('auth_return') === 'pro' || sp.has('code')) {
+          sp.delete('auth_return');
+          sp.delete('code');
+          const qs = sp.toString();
+          const cleanUrl = window.location.pathname + (qs ? '?' + qs : '') + '#/pro';
+          window.history.replaceState(null, '', cleanUrl);
+          if (location.hash !== '#/pro') location.hash = '#/pro';
+        }
+      } catch (_) {}
 
       sbClient.auth.onAuthStateChange(async (_evt, session) => {
         state.user = (session && session.user) || null;
@@ -234,6 +247,8 @@
           state.profile = null;
         }
         emitProUpdate();
+        const main = document.getElementById('appMain');
+        if (main && main.querySelector('.pro-page')) renderProPage(main);
       });
     } catch (err) {
       console.warn('[ProAuth] Supabase init skipped:', err && err.message);
@@ -252,11 +267,30 @@
     state.syncing = true;
     emitProUpdate();
     try {
-      const { data, error } = await sbClient
+      // 若使用者先在 Lemon Squeezy 付款、之後才登入，自動補領暫存 Pro 權限（舊版 DB 未建此 RPC 時靜默略過）
+      try {
+        await sbClient.rpc('claim_pending_pro');
+      } catch (_) {}
+
+      let data = null;
+      let error = null;
+      const res = await sbClient
         .from('user_profiles')
-        .select('plan, pro_expires_at, pro_source, progress_json, updated_at')
+        .select('plan, pro_expires_at, pro_source, subscription_status, payment_failed_at, progress_json, updated_at')
         .eq('id', state.user.id)
         .maybeSingle();
+      data = res.data;
+      error = res.error;
+
+      if (error && /subscription_status|payment_failed_at/i.test(String(error.message || ''))) {
+        const fb = await sbClient
+          .from('user_profiles')
+          .select('plan, pro_expires_at, pro_source, progress_json, updated_at')
+          .eq('id', state.user.id)
+          .maybeSingle();
+        data = fb.data;
+        error = fb.error;
+      }
 
       if (error) throw error;
       if (data) {
@@ -264,6 +298,8 @@
           plan: data.plan || 'free',
           pro_expires_at: data.pro_expires_at || null,
           pro_source: data.pro_source || null,
+          subscription_status: data.subscription_status || (data.plan === 'pro' ? 'active' : 'free'),
+          payment_failed_at: data.payment_failed_at || null,
           updated_at: data.updated_at || '',
         };
         if (data.progress_json && typeof data.progress_json === 'object') {
@@ -272,7 +308,7 @@
       } else {
         // 首次登入自動建立 profile 並上傳本機進度
         await pushProgressToCloud();
-        state.profile = { plan: 'free', pro_expires_at: null, pro_source: null };
+        state.profile = { plan: 'free', pro_expires_at: null, pro_source: null, subscription_status: 'free', payment_failed_at: null };
       }
       state.lastSyncAt = new Date().toLocaleTimeString('zh-TW', { hour: '2-digit', minute: '2-digit' });
     } catch (err) {
@@ -303,12 +339,28 @@
     try {
       const snapshot = Object.assign({}, GTO.progress, { _updatedAt: Date.now() });
       GTO.progress._updatedAt = snapshot._updatedAt;
-      await sbClient.from('user_profiles').upsert({
-        id: state.user.id,
-        email: state.user.email || '',
-        progress_json: snapshot,
-        updated_at: new Date().toISOString(),
-      }, { onConflict: 'id' });
+      const nowIso = new Date().toISOString();
+      if (state.profile) {
+        const { error } = await sbClient
+          .from('user_profiles')
+          .update({ email: state.user.email || '', progress_json: snapshot, updated_at: nowIso })
+          .eq('id', state.user.id);
+        if (error) throw error;
+      } else {
+        const { error: insErr } = await sbClient.from('user_profiles').insert({
+          id: state.user.id,
+          email: state.user.email || '',
+          plan: 'free',
+          progress_json: snapshot,
+          updated_at: nowIso,
+        });
+        if (insErr) {
+          await sbClient
+            .from('user_profiles')
+            .update({ email: state.user.email || '', progress_json: snapshot, updated_at: nowIso })
+            .eq('id', state.user.id);
+        }
+      }
       state.lastSyncAt = new Date().toLocaleTimeString('zh-TW', { hour: '2-digit', minute: '2-digit' });
       emitProUpdate();
     } catch (err) {
@@ -327,7 +379,7 @@
 
   async function signInWithGoogle() {
     if (!sbClient) return { ok: false, error: '站長尚未完成 Supabase 連線設定（請於 monetize_config.js 填入 supabase.url 與 anonKey）。' };
-    const redirectTo = window.location.origin + window.location.pathname + '#/pro';
+    const redirectTo = window.location.origin + window.location.pathname + '?auth_return=pro';
     const { error } = await sbClient.auth.signInWithOAuth({ provider: 'google', options: { redirectTo } });
     if (error) return { ok: false, error: error.message };
     return { ok: true };
@@ -337,7 +389,7 @@
     if (!sbClient) return { ok: false, error: '站長尚未完成 Supabase 連線設定。' };
     const cleaned = String(email || '').trim();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleaned)) return { ok: false, error: '請輸入正確的 Email 格式' };
-    const emailRedirectTo = window.location.origin + window.location.pathname + '#/pro';
+    const emailRedirectTo = window.location.origin + window.location.pathname + '?auth_return=pro';
     const { error } = await sbClient.auth.signInWithOtp({ email: cleaned, options: { emailRedirectTo } });
     if (error) return { ok: false, error: error.message };
     return { ok: true };
@@ -435,6 +487,37 @@
     const user = state.user;
     const gateOn = isGateActive();
 
+    const subStatus = (state.profile && state.profile.subscription_status) || '';
+    const expStr = state.profile && state.profile.pro_expires_at
+      ? new Date(state.profile.pro_expires_at).toLocaleDateString('zh-TW')
+      : '';
+    let billingNoticeHtml = '';
+    if (user && subStatus === 'past_due') {
+      billingNoticeHtml =
+        '<div class="pro-acc-box" style="border-color:rgba(245,158,11,0.55);background:rgba(245,158,11,0.10)">' +
+          '<div><strong>⚠️ 續訂扣款失敗（目前仍在寬限期）</strong>' +
+          '<p class="muted" style="margin:4px 0 0">你的 Pro 權限暫時保留，但若持續扣款失敗將會自動降級為免費版。請前往帳單中心更新信用卡資訊。</p></div>' +
+          (cfg.lemonCustomerPortalUrl
+            ? '<a class="btn primary" target="_blank" rel="noopener noreferrer" href="' + esc(cfg.lemonCustomerPortalUrl) + '">立即更新付款卡片 →</a>'
+            : '') +
+        '</div>';
+    } else if (user && proActive && subStatus === 'cancelled' && expStr) {
+      billingNoticeHtml =
+        '<div class="pro-acc-box" style="border-color:rgba(96,165,250,0.45);background:rgba(96,165,250,0.08)">' +
+          '<div><strong>ℹ️ 已取消自動續訂</strong>' +
+          '<p class="muted" style="margin:4px 0 0">你的 Pro 權限將完整保留至 <strong>' + esc(expStr) + '</strong>，到期後自動恢復為免費入門版（學習紀錄皆會保留）。</p></div>' +
+        '</div>';
+    } else if (user && !proActive && (subStatus === 'expired' || subStatus === 'unpaid' || subStatus === 'refunded')) {
+      const reasonText = subStatus === 'refunded'
+        ? '該筆訂單已完成退款，帳號已恢復為免費入門版（所有免費功能與歷史進度皆完整保留）。'
+        : '你的 Pro 訂閱已到期並自動降級為免費入門版（所有歷史學習進度皆完整保留），隨時可再次升級。';
+      billingNoticeHtml =
+        '<div class="pro-acc-box">' +
+          '<div><strong>' + (subStatus === 'refunded' ? '💳 訂單已退款' : '⏳ Pro 訂閱已到期') + '</strong>' +
+          '<p class="muted" style="margin:4px 0 0">' + reasonText + '</p></div>' +
+        '</div>';
+    }
+
     const accountHtml = !sbCfg.valid
       ? '<div class="pro-acc-box">' +
           '<div><strong>☁️ 跨裝置雲端帳號同步（Supabase）</strong><p class="muted" style="margin:4px 0 0">目前以本機瀏覽器儲存學習進度；完成 Supabase 設定後將自動啟用 Google / Email 登入與跨裝置雲端同步。</p></div>' +
@@ -444,14 +527,14 @@
         ? '<div class="pro-acc-box connected">' +
             '<div>' +
               '<strong>' + (proActive ? '👑 Pro 會員已啟用' : '👤 已登入（免費入門版）') + '</strong>' +
-              '<p class="muted" style="margin:4px 0 0">' + esc(user.email || user.id) + (state.lastSyncAt ? ' · 上次雲端同步 ' + esc(state.lastSyncAt) : '') + '</p>' +
+              '<p class="muted" style="margin:4px 0 0">' + esc(user.email || user.id) + (expStr && proActive ? ' · 效期至 ' + esc(expStr) : '') + (state.lastSyncAt ? ' · 上次雲端同步 ' + esc(state.lastSyncAt) : '') + '</p>' +
             '</div>' +
             '<div class="pro-acc-btns">' +
               '<button type="button" class="btn" id="proSyncNowBtn">' + (state.syncing ? '同步中…' : '☁️ 立即同步進度') + '</button>' +
-              (cfg.lemonCustomerPortalUrl && proActive ? '<a class="btn" target="_blank" rel="noopener noreferrer" href="' + esc(cfg.lemonCustomerPortalUrl) + '">管理訂閱帳單</a>' : '') +
+              (cfg.lemonCustomerPortalUrl && (proActive || subStatus === 'past_due') ? '<a class="btn" target="_blank" rel="noopener noreferrer" href="' + esc(cfg.lemonCustomerPortalUrl) + '">管理訂閱帳單</a>' : '') +
               '<button type="button" class="btn" id="proSignOutBtn">登出</button>' +
             '</div>' +
-          '</div>'
+          '</div>' + billingNoticeHtml
         : '<div class="pro-acc-box">' +
             '<div style="flex:1;min-width:240px">' +
               '<strong>☁️ 登入雲端帳號・同步進度與 Pro 權限</strong>' +
