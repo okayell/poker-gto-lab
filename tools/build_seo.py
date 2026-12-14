@@ -11,7 +11,7 @@ into docs/ (ready for Cloudflare Pages, GitHub Pages, or any custom domain):
   - docs/sitemap.xml & docs/robots.txt
 
 Usage:
-  python3 tools/build_seo.py [--out docs] [--base-url https://poker-gto-lab.pages.dev]
+  python3 tools/build_seo.py [--out docs] [--base-url https://happycampushub.com/poker]
 """
 from __future__ import annotations
 
@@ -27,7 +27,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 STATIC_JS_DIR = os.path.join(ROOT, "static", "js")
 DEFAULT_OUT_DIR = os.path.join(ROOT, "docs")
 SITE_NAME = "GTO 撲克學院｜Poker GTO Lab"
-DEFAULT_BASE_URL = "https://poker-gto-lab.pages.dev"
+DEFAULT_BASE_URL = "https://happycampushub.com/poker"
 
 TAG_RE = re.compile(r"<[^>]+>")
 WS_RE = re.compile(r"\s+")
@@ -202,6 +202,7 @@ def render_shell(
 <html lang="zh-TW">
 <head>
   <meta charset="utf-8">
+  <script>(function(){{try{{if(location.hostname==='poker-gto-lab.pages.dev'&&!/[?&]no_redirect=1\\b/.test(location.search||'')){{var p=location.pathname||'/';if(p==='/index.html')p='/';location.replace('https://happycampushub.com/poker'+p+(location.search||'')+(location.hash||''));}}}}catch(_){{}}}})();</script>
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#0b0f14">
   <title>{html.escape(title)}</title>

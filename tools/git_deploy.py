@@ -29,7 +29,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 HOME = os.path.expanduser("~")
 REPO = "okayell/poker-gto-lab"
 TOKEN_FILE = os.path.join(HOME, ".config", "poker_deploy", "github_token")
-LIVE_URL = "https://poker-gto-lab.pages.dev/#/resources"
+LIVE_URL = "https://happycampushub.com/poker/#/resources"
 
 
 class DeployError(RuntimeError):

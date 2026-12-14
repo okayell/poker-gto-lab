@@ -205,7 +205,7 @@
   function buildVirtualLocation(cleanPath, includeLandingQuery) {
     const origin = (window.location && window.location.origin && window.location.origin !== 'null')
       ? window.location.origin
-      : 'https://poker-gto-lab.pages.dev';
+      : (getCfg().siteUrl || 'https://happycampushub.com/poker').replace(/\/+$/, '');
     let search = '';
     if (includeLandingQuery) {
       if (window.location && window.location.search) {
