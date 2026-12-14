@@ -231,11 +231,9 @@
     }
 
     let activeMode = GTO.getGameMode ? GTO.getGameMode() : 'cash';
-    let blockedMttGate = null;
     if (!retryMode && activeMode === 'mtt' && GTO.Pro && GTO.Pro.canPlayArenaHand) {
       const mttGate = GTO.Pro.canPlayArenaHand('mtt');
       if (!mttGate.allowed) {
-        blockedMttGate = mttGate;
         activeMode = 'cash';
         if (GTO.setGameMode) GTO.setGameMode('cash');
       }
@@ -274,10 +272,6 @@
     buildPlayShell(root);
     updateTableView();
     window.addEventListener('keydown', handleGlobalKeydown);
-
-    if (blockedMttGate && GTO.Pro && GTO.Pro.openUpgradeModal) {
-      GTO.Pro.openUpgradeModal(blockedMttGate.title, blockedMttGate.detail);
-    }
 
     // 若當前行動者為 AI，啟動 AI 思考排程；若已輪到 Hero 則啟動計時
     if (table.actionSeat > 0 && table.street !== 'ended') {
@@ -543,6 +537,13 @@
 
     if (selStack) {
       selStack.addEventListener('change', () => {
+        if (GTO.Pro && GTO.Pro.canPlayArenaHand) {
+          const gate = GTO.Pro.canPlayArenaHand(table && table.mode);
+          if (!gate.allowed) {
+            GTO.Pro.openUpgradeModal(gate.title, gate.detail);
+            return;
+          }
+        }
         settings.stackMode = selStack.value;
         saveSettings(settings);
         if (aiTimer) { clearTimeout(aiTimer); aiTimer = null; }

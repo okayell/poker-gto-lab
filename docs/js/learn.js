@@ -197,6 +197,7 @@
     const nb = ui.neighborLessons(l.id);
     const done = ui.isDone(l.id);
     const qs = questionsForLesson(l.id);
+    const lessonLocked = !!(GTO.Pro && !GTO.Pro.canAccessLesson(l));
 
     root.innerHTML =
       '<div class="read-progress"><i id="readBar"></i></div>' +
@@ -215,7 +216,7 @@
           ) : '') +
           '<details class="toc-inline" id="lessonTocInline" hidden><summary>📑 本課目錄</summary><ol class="toc"></ol></details>' +
           '<div class="lesson-body" id="lessonBody">' +
-            (GTO.Pro && !GTO.Pro.canAccessLesson(l)
+            (lessonLocked
               ? GTO.Pro.lockCardHtml({
                   title: '🔒 「' + l.title + '」為 Pro 進階課程',
                   detail: '你可以免費預覽上方重點摘要；新手村與基礎篇課程永久免費開放，升級 Pro 立即解鎖全部 54 堂核心 GTO／翻後／實戰進階課與隨堂測驗！',
@@ -224,16 +225,18 @@
                 })
               : (l.html + extraWidgetsHtml(l))) +
           '</div>' +
-          (qs.length ? '<section class="lesson-quiz" id="lessonQuiz"></section>' : '') +
+          (!lessonLocked && qs.length ? '<section class="lesson-quiz" id="lessonQuiz"></section>' : '') +
           (l.sources && l.sources.length ? (
             '<section class="sources"><h4>📚 參考資料與延伸閱讀</h4><ul>' + l.sources.map((s) =>
               '<li><a href="' + esc(s.url) + '" target="_blank" rel="noopener">' + esc(s.title) + '</a><small>' + esc(hostOf(s.url)) + '</small></li>').join('') + '</ul>' +
               '<p class="muted small">本課內容參考以上公開資料整理改寫，並統一為本站 6 人桌 100bb 基準。</p></section>'
           ) : '') +
-          '<div class="lesson-done-bar">' +
-            '<button type="button" class="btn ' + (done ? 'ok' : 'primary') + ' lg" id="doneBtn">' + (done ? '✓ 已完成本課' : '✅ 我學會了，標記完成') + '</button>' +
-            (qs.length ? '<a class="btn lg" href="#/quiz/theory?topic=' + l.id + '">🎯 刷這課的題目（' + qs.length + ' 題）</a>' : '') +
-          '</div>' +
+          (!lessonLocked ? (
+            '<div class="lesson-done-bar">' +
+              '<button type="button" class="btn ' + (done ? 'ok' : 'primary') + ' lg" id="doneBtn">' + (done ? '✓ 已完成本課' : '✅ 我學會了，標記完成') + '</button>' +
+              (qs.length ? '<a class="btn lg" href="#/quiz/theory?topic=' + l.id + '">🎯 刷這課的題目（' + qs.length + ' 題）</a>' : '') +
+            '</div>'
+          ) : '') +
           '<nav class="lesson-nav">' +
             (nb.prev ? '<a class="ln-card prev" href="#/learn/' + nb.prev.id + '"><small>← 上一課</small><b>' + nb.prev.icon + ' ' + esc(nb.prev.title) + '</b></a>' : '<span></span>') +
             (nb.next ? '<a class="ln-card next" href="#/learn/' + nb.next.id + '" id="nextLessonLink"><small>下一課 →</small><b>' + nb.next.icon + ' ' + esc(nb.next.title) + '</b></a>' : '<a class="ln-card next" href="#/quiz"><small>全部完成 →</small><b>🎯 前往練習中心</b></a>') +
@@ -319,10 +322,11 @@
     }
 
     // 小測驗
-    if (qs.length) renderLessonQuiz(root.querySelector('#lessonQuiz'), l, qs);
+    if (!lessonLocked && qs.length) renderLessonQuiz(root.querySelector('#lessonQuiz'), l, qs);
 
     // 完成按鈕
-    root.querySelector('#doneBtn').addEventListener('click', (e) => {
+    const doneBtn = root.querySelector('#doneBtn');
+    if (doneBtn) doneBtn.addEventListener('click', (e) => {
       const now = !ui.isDone(l.id);
       ui.markDone(l.id, now);
       if (now) GTO.toast('🎉 完成「' + l.title + '」！', 'ok');
@@ -332,7 +336,7 @@
       if (cur) cur.classList.toggle('done', now);
     });
     const nextLink = root.querySelector('#nextLessonLink');
-    if (nextLink) nextLink.addEventListener('click', () => { if (!ui.isDone(l.id)) ui.markDone(l.id, true); });
+    if (nextLink) nextLink.addEventListener('click', () => { if (!lessonLocked && !ui.isDone(l.id)) ui.markDone(l.id, true); });
     const js = root.querySelector('[data-jump-stage]');
     if (js) js.addEventListener('click', (e) => {
       e.preventDefault();

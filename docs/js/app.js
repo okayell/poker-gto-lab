@@ -604,7 +604,16 @@
     cmpCard.hidden = !rangeState.compare || scLocked;
     if (rangeState.compare && !scLocked) {
       wrap.querySelector('#cmpSel').value = rangeState.compareId;
-      GTO.renderGrid(wrap.querySelector('#cmpGrid'), GTO.getScenario(rangeState.compareId), { simple: rangeState.simple, selectedHand: rangeState.hand, onSelect: onSel });
+      const cmpSc = GTO.getScenario(rangeState.compareId);
+      const cmpLocked = GTO.Pro && !GTO.Pro.canAccessScenario(rangeState.compareId);
+      if (cmpLocked) {
+        wrap.querySelector('#cmpGrid').innerHTML = GTO.Pro.lockCardHtml({
+          title: '🔒 對比表「' + cmpSc.title + '」為 Pro 進階範圍表',
+          detail: '免費入門版可雙表對比 5 大位置開池（RFI）範圍；升級 Pro 立即解鎖全部 74 組現金桌與 MTT 含 Ante 跨賽制雙表對比！',
+        });
+      } else {
+        GTO.renderGrid(wrap.querySelector('#cmpGrid'), cmpSc, { simple: rangeState.simple, selectedHand: rangeState.hand, onSelect: onSel });
+      }
     }
     if (!scLocked) renderHandInspector(wrap.querySelector('#handInspector'), sc, rangeState.hand);
 
@@ -1198,6 +1207,7 @@
       console.error(e);
       main.innerHTML = '<div class="empty">頁面載入失敗：' + esc(e.message) + '　<a href="#/home">回首頁</a></div>';
     }
+    if (GTO.Pro && GTO.Pro.closeUpgradeModal) GTO.Pro.closeUpgradeModal();
     if (GTO.Legal) GTO.Legal.renderFooter(page);
     const keepRangeScroll = prevPage === 'ranges' && page === 'ranges';
     prevPage = page;
@@ -1223,9 +1233,30 @@
     const { page } = parseHash();
     if (['home', 'learn', 'stats'].includes(page)) route();
   });
+  function currentProAccessSig() {
+    const proOn = !!(GTO.Pro && GTO.Pro.isPro && GTO.Pro.isPro());
+    const gateOn = !!(GTO.Pro && GTO.Pro.isGateActive && GTO.Pro.isGateActive());
+    const loggedIn = !!(GTO.Pro && GTO.Pro.state && GTO.Pro.state.user);
+    return [proOn ? 1 : 0, gateOn ? 1 : 0, loggedIn ? 1 : 0].join(':');
+  }
+  let lastProAccessSig = '';
+  GTO.on('pro-state', () => {
+    const proOn = !!(GTO.Pro && GTO.Pro.isPro && GTO.Pro.isPro());
+    const sig = currentProAccessSig();
+    document.querySelectorAll('.nav-pro').forEach((el) => {
+      const span = el.querySelector('span:last-child');
+      if (span) span.textContent = proOn ? 'Pro ✓' : 'Pro';
+    });
+    if (lastProAccessSig && sig !== lastProAccessSig) {
+      const { page } = parseHash();
+      if (['learn', 'ranges', 'play', 'replay', 'quiz', 'pro'].includes(page)) route();
+    }
+    lastProAccessSig = sig;
+  });
 
   document.addEventListener('DOMContentLoaded', () => {
     ui.prepareContent();
+    lastProAccessSig = currentProAccessSig();
     route();
     Promise.resolve(GTO.syncFromServer()).catch(() => {}).then(() => {
       const p = parseHash().page;

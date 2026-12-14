@@ -284,6 +284,7 @@
   }
 
   function emitProUpdate() {
+    if (isPro()) closeUpgradeModal();
     if (GTO.emit) GTO.emit('pro-state', state);
   }
 
@@ -502,7 +503,7 @@
         '<h3>' + esc(o.title || '升級 Pro 解鎖本單元完整內容') + '</h3>' +
         '<p>' + esc(o.detail || '新手入門課、基礎 5 組開池範圍表與 260+ 術語百科永久免費開放；升級 Pro 立即解鎖全部 54 堂進階課、74 組範圍表與無限 AI 實戰桌。') + '</p>' +
         '<div class="plc-actions">' +
-          '<a class="btn primary lg" href="#/pro">👑 查看 Pro 方案（創始早鳥 1 年 NT$990）</a>' +
+          '<a class="btn primary lg" href="#/pro">' + esc(o.cta || '👑 查看 Pro 方案（創始早鳥 1 年 NT$990）') + '</a>' +
           (o.backHref ? '<a class="btn" href="' + esc(o.backHref) + '">' + esc(o.backLabel || '← 返回列表') + '</a>' : '') +
         '</div>' +
       '</div>'

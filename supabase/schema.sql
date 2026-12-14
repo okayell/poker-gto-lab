@@ -127,7 +127,10 @@ returns trigger
 language plpgsql
 as $$
 begin
-  if current_setting('role', true) in ('authenticated', 'anon') then
+  -- 使用 current_user 而非 current_setting('role')：
+  -- PostgREST 會 SET LOCAL ROLE authenticated，但在 SECURITY DEFINER RPC（如 redeem_pro_code）內
+  -- current_user 會切為 postgres 允許更新計費欄位，而前端直連 REST UPDATE 時 current_user 仍為 authenticated 會被擋下。
+  if current_user in ('authenticated', 'anon') then
     new.plan := old.plan;
     new.pro_source := old.pro_source;
     new.subscription_status := old.subscription_status;
