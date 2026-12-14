@@ -230,7 +230,31 @@
       }
     }
 
-    const activeMode = GTO.getGameMode ? GTO.getGameMode() : 'cash';
+    let activeMode = GTO.getGameMode ? GTO.getGameMode() : 'cash';
+    let blockedMttGate = null;
+    if (!retryMode && activeMode === 'mtt' && GTO.Pro && GTO.Pro.canPlayArenaHand) {
+      const mttGate = GTO.Pro.canPlayArenaHand('mtt');
+      if (!mttGate.allowed) {
+        blockedMttGate = mttGate;
+        activeMode = 'cash';
+        if (GTO.setGameMode) GTO.setGameMode('cash');
+      }
+    }
+    if (!retryMode && activeMode === 'cash' && GTO.Pro && GTO.Pro.canPlayArenaHand) {
+      const cashGate = GTO.Pro.canPlayArenaHand('cash');
+      if (!cashGate.allowed && GTO.Pro.lockCardHtml) {
+        root.innerHTML =
+          '<div class="arena-wrap">' +
+            GTO.Pro.lockCardHtml({
+              title: cashGate.title,
+              detail: cashGate.detail,
+              backHref: '#/home',
+              backLabel: '← 返回首頁',
+            }) +
+          '</div>';
+        return;
+      }
+    }
 
     if (!table || retryMode || table.mode !== activeMode) {
       const retryGameMode = (retryMode && currentRetryInfo && currentRetryInfo.hand && currentRetryInfo.hand.gameMode === 'mtt') ? 'mtt' : activeMode;
@@ -250,6 +274,10 @@
     buildPlayShell(root);
     updateTableView();
     window.addEventListener('keydown', handleGlobalKeydown);
+
+    if (blockedMttGate && GTO.Pro && GTO.Pro.openUpgradeModal) {
+      GTO.Pro.openUpgradeModal(blockedMttGate.title, blockedMttGate.detail);
+    }
 
     // 若當前行動者為 AI，啟動 AI 思考排程；若已輪到 Hero 則啟動計時
     if (table.actionSeat > 0 && table.street !== 'ended') {
@@ -432,6 +460,13 @@
         const mb = e.target.closest('[data-gmode]');
         if (!mb) return;
         const nextMode = mb.getAttribute('data-gmode');
+        if (nextMode === 'mtt' && GTO.Pro && GTO.Pro.canPlayArenaHand) {
+          const gate = GTO.Pro.canPlayArenaHand('mtt');
+          if (!gate.allowed) {
+            GTO.Pro.openUpgradeModal(gate.title, gate.detail);
+            return;
+          }
+        }
         if (GTO.setGameMode) GTO.setGameMode(nextMode);
         table = null;
         renderPlayPage(root);
@@ -440,6 +475,13 @@
 
     if (selMttStage) {
       selMttStage.addEventListener('change', () => {
+        if (GTO.Pro && GTO.Pro.canPlayArenaHand) {
+          const gate = GTO.Pro.canPlayArenaHand('mtt');
+          if (!gate.allowed) {
+            GTO.Pro.openUpgradeModal(gate.title, gate.detail);
+            return;
+          }
+        }
         settings.mttStage = selMttStage.value;
         saveSettings(settings);
         table = null;
@@ -449,6 +491,13 @@
 
     if (btnRestartMtt) {
       btnRestartMtt.addEventListener('click', () => {
+        if (GTO.Pro && GTO.Pro.canPlayArenaHand) {
+          const gate = GTO.Pro.canPlayArenaHand('mtt');
+          if (!gate.allowed) {
+            GTO.Pro.openUpgradeModal(gate.title, gate.detail);
+            return;
+          }
+        }
         table = null;
         renderPlayPage(root);
         GTO.toast('🏆 已開啟全新 6 人錦標賽！', 'ok');
@@ -476,6 +525,13 @@
         }
         if (aiTimer) { clearTimeout(aiTimer); aiTimer = null; }
         stopCountdown();
+        if (GTO.Pro && GTO.Pro.canPlayArenaHand) {
+          const gate = GTO.Pro.canPlayArenaHand(table && table.mode);
+          if (!gate.allowed) {
+            GTO.Pro.openUpgradeModal(gate.title, gate.detail);
+            return;
+          }
+        }
         GTO.AIPersonas.populateTableRoster(table, settings.preset, settings.stackMode);
         table.startHand();
         resetRenderCaches();
