@@ -203,7 +203,7 @@
           '<span class="legal-kicker">01 · 免費入門與 Pro 方案</span>' +
           '<h2>免費入門功能永久保留・Pro 方案透明計費</h2>' +
           '<p>本站提供之 <strong>新手入門課程、260+ 術語百科與 FAQ、6 人桌 5 大位置基礎開池範圍表、4 項計算工具，以及每日模擬練習與 AI 實戰試打</strong> 永久免費開放使用，無須綁定信用卡。</p>' +
-          '<p>若選擇升級 <strong>Pro 進階方案</strong>（一次買斷早鳥版或月／年訂閱制），均由 Portaly 或 Lemon Squeezy 明確顯示金額與方案內容後由您主動結帳，<strong>絕不存在</strong>未經告知之隱藏扣款；訂閱制可隨時於帳單管理頁一鍵取消續訂。</p>' +
+          '<p>若選擇升級 <strong>Pro 進階方案</strong>（創始早鳥 1 年通行證或月／年訂閱制），均由 Portaly 或 Lemon Squeezy 明確顯示金額與方案內容後由您主動結帳，<strong>絕不存在</strong>未經告知之隱藏扣款；早鳥 1 年通行證採一次付費不綁卡、到期絕不自動續扣，訂閱制則可隨時於帳單管理頁一鍵取消續訂。</p>' +
         '</article>' +
 
         '<article class="legal-card">' +

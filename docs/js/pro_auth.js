@@ -50,7 +50,8 @@
     const sb = cfg.supabase || {};
     const url = String(sb.url || '').trim().replace(/\/+$/, '');
     const anonKey = String(sb.anonKey || '').trim();
-    return { url, anonKey, valid: /^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(url) && anonKey.length > 20 };
+    const googleLoginEnabled = sb.googleLoginEnabled !== false;
+    return { url, anonKey, googleLoginEnabled, valid: /^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(url) && anonKey.length > 20 };
   }
 
   function detectPreviewGateParam() {
@@ -447,7 +448,7 @@
           '<li>✅ Supabase 跨裝置雲端進度、錯題本與牌譜同步</li>' +
         '</ul>' +
         '<div class="pro-modal-actions">' +
-          (portalyUrl ? '<a class="btn primary lg" href="' + esc(portalyUrl) + '" target="_blank" rel="noopener noreferrer">🔥 搶早鳥買斷 NT$990（Portaly）</a>' : '') +
+          (portalyUrl ? '<a class="btn primary lg" href="' + esc(portalyUrl) + '" target="_blank" rel="noopener noreferrer">🔥 搶早鳥 1 年通行證 NT$990（Portaly）</a>' : '') +
           (lemonUrl ? '<a class="btn lg" href="' + esc(lemonUrl) + '" target="_blank" rel="noopener noreferrer">💳 月／年費訂閱（Lemon Squeezy）</a>' : '') +
           '<a class="btn" href="#/pro" id="proModalGoPage">查看完整方案與序號兌換 →</a>' +
         '</div>' +
@@ -472,7 +473,7 @@
         '<h3>' + esc(o.title || '升級 Pro 解鎖本單元完整內容') + '</h3>' +
         '<p>' + esc(o.detail || '新手入門課、基礎 5 組開池範圍表與 260+ 術語百科永久免費開放；升級 Pro 立即解鎖全部 54 堂進階課、74 組範圍表與無限 AI 實戰桌。') + '</p>' +
         '<div class="plc-actions">' +
-          '<a class="btn primary lg" href="#/pro">👑 查看 Pro 方案（創始早鳥 NT$990）</a>' +
+          '<a class="btn primary lg" href="#/pro">👑 查看 Pro 方案（創始早鳥 1 年 NT$990）</a>' +
           (o.backHref ? '<a class="btn" href="' + esc(o.backHref) + '">' + esc(o.backLabel || '← 返回列表') + '</a>' : '') +
         '</div>' +
       '</div>'
@@ -540,9 +541,9 @@
               '<strong>☁️ 登入雲端帳號・同步進度與 Pro 權限</strong>' +
               '<p class="muted" style="margin:4px 0 10px">登入後可跨手機與電腦同步 54 堂課進度、錯題本，並在購買後自動綁定 Pro 資格。</p>' +
               '<div class="pro-login-row">' +
-                '<button type="button" class="btn primary" id="proGoogleLoginBtn">G 使用 Google 一鍵登入</button>' +
-                '<input type="email" id="proEmailInp" class="pro-inp" placeholder="或輸入 Email 收免密碼登入連結">' +
-                '<button type="button" class="btn" id="proEmailLoginBtn">寄送登入連結</button>' +
+                (sbCfg.googleLoginEnabled ? '<button type="button" class="btn primary" id="proGoogleLoginBtn">G 使用 Google 一鍵登入</button>' : '') +
+                '<input type="email" id="proEmailInp" class="pro-inp" placeholder="' + (sbCfg.googleLoginEnabled ? '或輸入 Email 收免密碼登入連結' : '輸入 Email 收免密碼登入連結') + '">' +
+                '<button type="button" class="btn' + (sbCfg.googleLoginEnabled ? '' : ' primary') + '" id="proEmailLoginBtn">寄送免密碼登入連結</button>' +
               '</div>' +
               '<div id="proAuthMsg" class="pro-msg"></div>' +
             '</div>' +
@@ -562,7 +563,7 @@
           '<p>' + esc(pl.desc) + '</p>' +
           (isReady
             ? '<a class="mon-cta" target="_blank" rel="noopener noreferrer" data-pro-plan="' + esc(pl.id) + '" href="' + esc(url) + '">' + esc(pl.cta) + '</a>'
-            : '<button type="button" class="mon-cta secondary" disabled>即將開放結帳（待填入結帳連結）</button>') +
+            : '<button type="button" class="mon-cta secondary" disabled>即將推出（目前推薦創始早鳥 1 年通行證）</button>') +
         '</article>'
       );
     }).join('');
@@ -605,7 +606,7 @@
         '<section class="mon-section">' +
           '<div class="pro-redeem-box">' +
             '<div>' +
-              '<h3>🎟️ 已有 Portaly 買斷序號或社團團購兌換碼？</h3>' +
+              '<h3>🎟️ 已有 Portaly 通行證序號或社團團購兌換碼？</h3>' +
               '<p class="muted" style="margin:4px 0 12px">在 Portaly 完成購買後，於此輸入信箱收到的兌換碼即可立即啟用 Pro 權限。</p>' +
               '<div class="pro-login-row">' +
                 '<input type="text" id="proRedeemInp" class="pro-inp" placeholder="輸入兌換碼（例如 GTOPRO-XXXX-XXXX）">' +

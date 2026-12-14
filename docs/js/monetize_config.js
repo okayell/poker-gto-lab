@@ -23,8 +23,9 @@
 
     // ── 1c. Supabase 帳號登入與雲端進度同步（留空時自動維持純本機模式，零報錯）──
     supabase: {
-      url: '',      // 例如 'https://xxxxxxxxxxxx.supabase.co'
-      anonKey: '',  // Project Settings -> API -> anon public key
+      url: 'https://iquqalutsrdguuzafupk.supabase.co',
+      anonKey: 'sb_publishable_Az6mJt8DTdjxkZOOckdkTw_lFs-Cj59',
+      googleLoginEnabled: false, // 於 Supabase Authentication -> Providers 啟用 Google OAuth 後改為 true
     },
 
     // ── 1d. Freemium Pro 鎖定規格與金流設定 ──
@@ -37,7 +38,7 @@
       dailyFreeQuizLimit: 15,
       dailyFreeArenaHands: 10,
       earlyBirdCoupon: 'EARLYBIRD',
-      // 台灣金流（Portaly 買斷早鳥版 / 兌換序號模式）
+      // 台灣金流（Portaly 創始早鳥 1 年通行證 / 兌換序號模式）
       portalyProUrl: 'https://portaly.cc/pokergtolab',
       // 全球信用卡訂閱（Lemon Squeezy Checkout URL；系統會自動附帶 user_id 與 email 供 Webhook 自動開通）
       lemonMonthlyUrl: '',
@@ -45,15 +46,15 @@
       lemonCustomerPortalUrl: '',
       plans: [
         {
-          id: 'pro_earlybird_lifetime',
+          id: 'pro_earlybird_1y',
           provider: 'portaly',
-          badge: '🔥 創始早鳥・最推薦',
+          badge: '🔥 創始早鳥・現省 NT$500',
           tone: 'mint',
-          title: 'Pro 早鳥一次買斷（Portaly 台灣金流）',
+          title: 'Pro 創始早鳥 1 年通行證（Portaly 台灣金流）',
           price: 'NT$ 990',
-          period: '一次付費・無月費壓力',
-          desc: '支援台灣信用卡、LINE Pay 與超商付款（代開發票）。付款後收到專屬兌換碼，於本站一鍵輸入立即永久解鎖全站 Pro 功能！',
-          cta: '透過 Portaly 搶早鳥買斷 →',
+          period: '/ 365 天（平均 NT$ 82.5/月・不自動續扣）',
+          desc: '支援台灣信用卡、LINE Pay 與超商付款（代開發票）。一次付費、不綁卡、到期絕不自動扣款；付款後收到專屬兌換碼，於本站輸入立即解鎖 365 天全站 Pro 功能！',
+          cta: '透過 Portaly 搶早鳥 1 年通行證 →',
         },
         {
           id: 'pro_monthly',
