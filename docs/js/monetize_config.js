@@ -25,7 +25,7 @@
     supabase: {
       url: 'https://iquqalutsrdguuzafupk.supabase.co',
       anonKey: 'sb_publishable_Az6mJt8DTdjxkZOOckdkTw_lFs-Cj59',
-      googleLoginEnabled: false, // 於 Supabase Authentication -> Providers 啟用 Google OAuth 後改為 true
+      googleLoginEnabled: true, // 已於 Supabase Authentication -> Providers 啟用 Google OAuth
     },
 
     // ── 1d. Freemium Pro 鎖定規格與金流設定 ──
