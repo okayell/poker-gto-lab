@@ -57,15 +57,15 @@
   function detectPreviewGateParam() {
     try {
       const sp = new URLSearchParams(window.location.search || '');
-      if (sp.get('pro_gate') === '1') sessionStorage.setItem(PREVIEW_GATE_KEY, '1');
-      else if (sp.get('pro_gate') === '0') sessionStorage.removeItem(PREVIEW_GATE_KEY);
+      if (sp.get('pro_gate') === '1') localStorage.setItem(PREVIEW_GATE_KEY, '1');
+      else if (sp.get('pro_gate') === '0') localStorage.removeItem(PREVIEW_GATE_KEY);
     } catch (_) {}
   }
 
   function isGateActive() {
     if (getProCfg().gateEnabled) return true;
     try {
-      return sessionStorage.getItem(PREVIEW_GATE_KEY) === '1';
+      return localStorage.getItem(PREVIEW_GATE_KEY) === '1';
     } catch (_) {
       return false;
     }
@@ -221,28 +221,50 @@
     try {
       const sdk = await loadSupabaseSdk();
       sbClient = sdk.createClient(cfg.url, cfg.anonKey, {
-        auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: 'pkce' },
+        auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: 'implicit' },
       });
+
+      // 先檢查網址是否有 Auth 錯誤（例如連結過期或已使用）
+      let authErrMsg = '';
+      try {
+        const spErr = new URLSearchParams(window.location.search || '');
+        const hashErr = new URLSearchParams(String(window.location.hash || '').replace(/^#/, ''));
+        authErrMsg = spErr.get('error_description') || hashErr.get('error_description') || '';
+      } catch (_) {}
+
       const { data } = await sbClient.auth.getSession();
       state.user = (data && data.session && data.session.user) || null;
       if (state.user) await pullCloudProfileAndProgress();
 
-      // OAuth / Magic Link 回跳後清理 query 並導回 #/pro
+      // OAuth / Magic Link 回跳後清理 query/token，並真正觸發 hashchange 導回 #/pro
       try {
         const sp = new URLSearchParams(window.location.search || '');
-        if (sp.get('auth_return') === 'pro' || sp.has('code')) {
+        const rawHash = String(window.location.hash || '');
+        const isAuthReturn =
+          sp.get('auth_return') === 'pro' ||
+          sp.has('code') ||
+          /(?:^|[#&])(access_token|refresh_token|error_description)=/i.test(rawHash);
+        if (isAuthReturn) {
           sp.delete('auth_return');
           sp.delete('code');
+          sp.delete('error');
+          sp.delete('error_code');
+          sp.delete('error_description');
           const qs = sp.toString();
-          const cleanUrl = window.location.pathname + (qs ? '?' + qs : '') + '#/pro';
-          window.history.replaceState(null, '', cleanUrl);
-          if (location.hash !== '#/pro') location.hash = '#/pro';
+          const cleanBase = window.location.pathname + (qs ? '?' + qs : '');
+          window.history.replaceState(null, '', cleanBase + '#/home');
+          location.hash = '#/pro';
         }
       } catch (_) {}
+
+      if (authErrMsg) {
+        state.authNotice = '登入連結已失效或已使用，請重新輸入 Email 寄送新的登入連結（' + authErrMsg + '）';
+      }
 
       sbClient.auth.onAuthStateChange(async (_evt, session) => {
         state.user = (session && session.user) || null;
         if (state.user) {
+          state.authNotice = '';
           await pullCloudProfileAndProgress();
         } else {
           state.profile = null;
@@ -256,6 +278,8 @@
     } finally {
       state.ready = true;
       emitProUpdate();
+      const main = document.getElementById('appMain');
+      if (main && main.querySelector('.pro-page')) renderProPage(main);
     }
   }
 
@@ -378,9 +402,14 @@
     }, 2500);
   }
 
+  function buildAuthReturnUrl() {
+    const extra = (isGateActive() && !getProCfg().gateEnabled) ? '&pro_gate=1' : '';
+    return window.location.origin + window.location.pathname + '?auth_return=pro' + extra;
+  }
+
   async function signInWithGoogle() {
     if (!sbClient) return { ok: false, error: '站長尚未完成 Supabase 連線設定（請於 monetize_config.js 填入 supabase.url 與 anonKey）。' };
-    const redirectTo = window.location.origin + window.location.pathname + '?auth_return=pro';
+    const redirectTo = buildAuthReturnUrl();
     const { error } = await sbClient.auth.signInWithOAuth({ provider: 'google', options: { redirectTo } });
     if (error) return { ok: false, error: error.message };
     return { ok: true };
@@ -390,7 +419,7 @@
     if (!sbClient) return { ok: false, error: '站長尚未完成 Supabase 連線設定。' };
     const cleaned = String(email || '').trim();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleaned)) return { ok: false, error: '請輸入正確的 Email 格式' };
-    const emailRedirectTo = window.location.origin + window.location.pathname + '?auth_return=pro';
+    const emailRedirectTo = buildAuthReturnUrl();
     const { error } = await sbClient.auth.signInWithOtp({ email: cleaned, options: { emailRedirectTo } });
     if (error) return { ok: false, error: error.message };
     return { ok: true };
@@ -545,7 +574,7 @@
                 '<input type="email" id="proEmailInp" class="pro-inp" placeholder="' + (sbCfg.googleLoginEnabled ? '或輸入 Email 收免密碼登入連結' : '輸入 Email 收免密碼登入連結') + '">' +
                 '<button type="button" class="btn' + (sbCfg.googleLoginEnabled ? '' : ' primary') + '" id="proEmailLoginBtn">寄送免密碼登入連結</button>' +
               '</div>' +
-              '<div id="proAuthMsg" class="pro-msg"></div>' +
+              '<div id="proAuthMsg" class="pro-msg">' + (state.authNotice ? '⚠️ ' + esc(state.authNotice) : '') + '</div>' +
             '</div>' +
           '</div>';
 
