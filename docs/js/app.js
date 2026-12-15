@@ -591,7 +591,7 @@
     if (scLocked) {
       wrap.querySelector('#mainGrid').innerHTML = GTO.Pro.lockCardHtml({
         title: '🔒 「' + sc.title + '」為 Pro 進階範圍表',
-        detail: '6 人桌 5 大位置開池（RFI）範圍表永久免費開放；升級 Pro 立即解鎖全部 74 組範圍矩陣（含 vs RFI、vs 3-Bet、vs 4-Bet 與 34 組 MTT 含 Ante 範圍）！',
+        detail: '6 人桌 5 大位置開池（RFI）與 3 組精選實戰對抗表（共 8 組）永久免費開放；升級 Pro 立即解鎖全部 74 組範圍矩陣（含完整 vs RFI、vs 3-Bet、vs 4-Bet 與 34 組 MTT 含 Ante 範圍）！',
         backHref: '#/ranges/rfi_btn',
         backLabel: '← 回到免費 BTN 開池表',
       });
@@ -609,7 +609,7 @@
       if (cmpLocked) {
         wrap.querySelector('#cmpGrid').innerHTML = GTO.Pro.lockCardHtml({
           title: '🔒 對比表「' + cmpSc.title + '」為 Pro 進階範圍表',
-          detail: '免費入門版可雙表對比 5 大位置開池（RFI）範圍；升級 Pro 立即解鎖全部 74 組現金桌與 MTT 含 Ante 跨賽制雙表對比！',
+          detail: '免費入門版可雙表對比 8 組免費核心範圍（5 組 RFI＋3 組精選對抗）；升級 Pro 立即解鎖全部 74 組現金桌與 MTT 含 Ante 跨賽制雙表對比！',
         });
       } else {
         GTO.renderGrid(wrap.querySelector('#cmpGrid'), cmpSc, { simple: rangeState.simple, selectedHand: rangeState.hand, onSelect: onSel });

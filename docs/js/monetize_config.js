@@ -31,10 +31,10 @@
     // ── 1d. Freemium Pro 鎖定規格與金流設定 ──
     pro: {
       // false = 鋪路期（全站先開放使用，#/pro 頁面可預覽方案；網址加 ?pro_gate=1 可隨時預覽鎖定畫面）
-      // true  = 正式啟用 Freemium 鎖定（新手村/基礎課/5組RFI/術語/FAQ/計算機/每日限量練習永遠免費）
+      // true  = 正式啟用 Freemium 鎖定（新手村/基礎課/8組核心範圍表/術語/FAQ/計算機/每日限量練習永遠免費）
       gateEnabled: true,
       freeStages: ['beginner', 'basics'],
-      freeScenarioIds: ['rfi_utg', 'rfi_hj', 'rfi_co', 'rfi_btn', 'rfi_sb'],
+      freeScenarioIds: ['rfi_utg', 'rfi_hj', 'rfi_co', 'rfi_btn', 'rfi_sb', 'vsrfi_sb_btn', 'vsrfi_bb_btn', 'vsrfi_btn_utg'],
       dailyFreeQuizLimit: 15,
       dailyFreeArenaHands: 10,
       earlyBirdCoupon: 'EARLYBIRD',

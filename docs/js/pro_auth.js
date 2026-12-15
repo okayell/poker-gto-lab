@@ -4,7 +4,7 @@
  * 設計原則：
  * 1. 未填寫 Supabase URL / Key 時完全靜默運作於本機模式（零外部請求、零 Console Error）。
  * 2. pro.gateEnabled 預設 false（鋪路期不擋老用戶）；網址帶 ?pro_gate=1 或改為 true 即啟用完整 Freemium 鎖定。
- * 3. 原免費基礎永遠保留：新手村＋基礎篇課程、5 組 6-Max RFI 開池表、260+ 術語/FAQ、計算機、每日試打額度。
+ * 3. 原免費基礎永遠保留：新手村＋基礎篇課程、8 組 6-Max 核心範圍表（5 組 RFI＋3 組精選對抗）、260+ 術語/FAQ、計算機、每日試打額度。
  */
 (function () {
   'use strict';
@@ -38,7 +38,7 @@
     return Object.assign({
       gateEnabled: false,
       freeStages: ['beginner', 'basics'],
-      freeScenarioIds: ['rfi_utg', 'rfi_hj', 'rfi_co', 'rfi_btn', 'rfi_sb'],
+      freeScenarioIds: ['rfi_utg', 'rfi_hj', 'rfi_co', 'rfi_btn', 'rfi_sb', 'vsrfi_sb_btn', 'vsrfi_bb_btn', 'vsrfi_btn_utg'],
       dailyFreeQuizLimit: 15,
       dailyFreeArenaHands: 10,
       earlyBirdCoupon: 'EARLYBIRD',
@@ -705,7 +705,7 @@
         '<div class="plc-icon">🔒</div>' +
         '<span class="pro-kicker">Pro 進階專屬內容</span>' +
         '<h3>' + esc(o.title || '升級 Pro 解鎖本單元完整內容') + '</h3>' +
-        '<p>' + esc(o.detail || '新手入門課、基礎 5 組開池範圍表與 260+ 術語百科永久免費開放；升級 Pro 立即解鎖全部 54 堂進階課、74 組範圍表與無限 AI 實戰桌。') + '</p>' +
+        '<p>' + esc(o.detail || '新手入門課、基礎 8 組核心範圍表與 260+ 術語百科永久免費開放；升級 Pro 立即解鎖全部 54 堂進階課、74 組範圍表與無限 AI 實戰桌。') + '</p>' +
         '<div class="plc-actions">' +
           '<a class="btn primary lg" href="#/pro">' + esc(o.cta || '👑 查看 Pro 方案（創始早鳥 1 年 NT$990）') + '</a>' +
           (o.backHref ? '<a class="btn" href="' + esc(o.backHref) + '">' + esc(o.backLabel || '← 返回列表') + '</a>' : '') +
@@ -825,7 +825,7 @@
               '<thead><tr><th>功能項目</th><th>免費入門版（永久免費）</th><th class="col-pro">👑 Pro 進階版</th></tr></thead>' +
               '<tbody>' +
                 '<tr><td>圖解系統課程</td><td>新手村 ＋ 基礎篇（完整免費）</td><td class="col-pro">全部 54 堂課（含 GTO 核心／翻後／進階）</td></tr>' +
-                '<tr><td>6-Max 翻前範圍表</td><td>5 大位置開池（RFI）範圍表</td><td class="col-pro">全部 74 組（現金桌 40 組 ＋ MTT 含 Ante 34 組）</td></tr>' +
+                '<tr><td>6-Max 翻前範圍表</td><td>8 組核心範圍表（5 大位置 RFI 開池＋3 組精選對抗表）</td><td class="col-pro">全部 74 組（現金桌 40 組 ＋ MTT 含 Ante 34 組）</td></tr>' +
                 '<tr><td>6 人 AI 實戰練習桌</td><td>每日免費試打 ' + cfg.dailyFreeArenaHands + ' 手（現金桌）</td><td class="col-pro">無限手數 ＋ 🏆 MTT 錦標賽模式（含 ICM）</td></tr>' +
                 '<tr><td>雙軌教練覆盤室</td><td>基礎手牌回放檢視</td><td class="col-pro">完整上帝視角 ＋ GTO／剝削雙軌診斷 ＋ 漏洞雷達</td></tr>' +
                 '<tr><td>隨機練習題庫</td><td>每日免費 ' + cfg.dailyFreeQuizLimit + ' 題</td><td class="col-pro">16 種訓練模式無限刷題（含翻後情境與 ICM）</td></tr>' +
