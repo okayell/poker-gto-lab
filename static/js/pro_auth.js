@@ -13,11 +13,16 @@
 
   const ARENA_DAILY_KEY = 'gto_poker_arena_daily_v1';
   const PREVIEW_GATE_KEY = 'gto_poker_preview_gate_v1';
+  const PROGRESS_STORE_KEY = (GTO && GTO.PROGRESS_STORE_KEY) || 'gto_poker_academy_progress_v1';
+  const SYNC_META_KEY = 'gto_poker_cloud_sync_meta_v1';
+  const FOREGROUND_SYNC_COOLDOWN_MS = 15000;
   const SUPABASE_CDN = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js';
 
   let sbClient = null;
   let sbLoadingPromise = null;
   let syncTimer = 0;
+  let syncInFlight = null;
+  let lastCloudPullMs = 0;
 
   const state = {
     configured: false,
@@ -234,7 +239,7 @@
 
       const { data } = await sbClient.auth.getSession();
       state.user = (data && data.session && data.session.user) || null;
-      if (state.user) await pullCloudProfileAndProgress();
+      if (state.user) await syncWithCloud({ force: true });
 
       // OAuth / Magic Link 回跳後清理 query/token，並真正觸發 hashchange 導回 #/pro
       try {
@@ -265,9 +270,10 @@
         state.user = (session && session.user) || null;
         if (state.user) {
           state.authNotice = '';
-          await pullCloudProfileAndProgress();
+          await syncWithCloud({ force: true });
         } else {
           state.profile = null;
+          lastCloudPullMs = 0;
         }
         emitProUpdate();
         const main = document.getElementById('appMain');
@@ -288,22 +294,207 @@
     if (GTO.emit) GTO.emit('pro-state', state);
   }
 
+  function getProgressTimestamp(p) {
+    if (!p || typeof p !== 'object') return 0;
+    return Math.max(Number(p.updatedAt || 0), Number(p._updatedAt || 0));
+  }
+
+  function getLastSyncedTs(uid) {
+    if (!uid) return 0;
+    try {
+      const obj = JSON.parse(localStorage.getItem(SYNC_META_KEY) || '{}');
+      return Number(obj[uid] || 0);
+    } catch (_) {
+      return 0;
+    }
+  }
+
+  function setLastSyncedTs(uid, ts) {
+    if (!uid) return;
+    try {
+      const obj = JSON.parse(localStorage.getItem(SYNC_META_KEY) || '{}');
+      obj[uid] = Number(ts || 0);
+      localStorage.setItem(SYNC_META_KEY, JSON.stringify(obj));
+    } catch (_) {}
+  }
+
+  function cloneProgress(p) {
+    try {
+      return JSON.parse(JSON.stringify(p || {}));
+    } catch (_) {
+      return Object.assign({}, p || {});
+    }
+  }
+
+  function activityScore(p) {
+    if (!p || typeof p !== 'object') return 0;
+    const answers = Number((p.totals && p.totals.a) || 0);
+    const lessons = Object.keys(p.lessonsRead || {}).length;
+    const planDays = Object.keys(p.plan || {}).length;
+    const arenaHands = Number((p.arenaStats && p.arenaStats.handsPlayed) || 0);
+    return answers + lessons * 10 + planDays * 5 + arenaHands * 3;
+  }
+
+  function normalizeProgressTs(p, ts) {
+    const out = cloneProgress(p);
+    const t = Number(ts || 0);
+    out.updatedAt = t;
+    out._updatedAt = t;
+    return out;
+  }
+
+  /**
+   * 雙向比對並合併本機與雲端進度：
+   * - 單邊更新（依上次同步基準 baseTs 判斷）：直接採納有變動的一方（完整保留取消勾選、清空錯題與重置）。
+   * - 雙邊同時有未同步變動（或新裝置首次登入且兩邊皆有紀錄）：以較新／紀錄較豐富者為底，安全合併課程、計畫、最高分與每日紀錄。
+   */
+  function mergeProgressSnapshots(localProg, cloudProg, baseTs) {
+    const local = localProg && typeof localProg === 'object' ? localProg : {};
+    const cloud = cloudProg && typeof cloudProg === 'object' ? cloudProg : {};
+    const localTs = getProgressTimestamp(local);
+    const cloudTs = getProgressTimestamp(cloud);
+    const base = Number(baseTs || 0);
+
+    if (localTs === 0 && cloudTs === 0) {
+      return { action: 'noop', ts: 0 };
+    }
+    if (localTs === 0 && cloudTs > 0) {
+      return { action: 'adopt', progress: normalizeProgressTs(cloud, cloudTs), ts: cloudTs };
+    }
+    if (localTs > 0 && cloudTs === 0) {
+      return { action: 'push', progress: normalizeProgressTs(local, localTs), ts: localTs };
+    }
+    if (localTs === cloudTs) {
+      return { action: 'noop', ts: cloudTs };
+    }
+
+    const localDirty = localTs > base;
+    const cloudChanged = cloudTs > base;
+
+    if (cloudChanged && !localDirty) {
+      return { action: 'adopt', progress: normalizeProgressTs(cloud, cloudTs), ts: cloudTs };
+    }
+    if (localDirty && !cloudChanged) {
+      return { action: 'push', progress: normalizeProgressTs(local, localTs), ts: localTs };
+    }
+
+    // 明確重置保護：若其中一方在另一方最後更新之後執行了重置，尊重重置結果
+    const localReset = Number(local._resetAt || 0);
+    const cloudReset = Number(cloud._resetAt || 0);
+    if (localReset > cloudTs && localReset >= cloudReset) {
+      return { action: 'push', progress: normalizeProgressTs(local, localTs), ts: localTs };
+    }
+    if (cloudReset > localTs && cloudReset > localReset) {
+      return { action: 'adopt', progress: normalizeProgressTs(cloud, cloudTs), ts: cloudTs };
+    }
+
+    // 雙邊並行變動或首次綁定合併：首次綁定（base === 0）優先以歷史紀錄較豐富的一方為底，避免訪客 1 題蓋掉雲端完整紀錄
+    let preferCloud = cloudTs >= localTs;
+    if (base === 0) {
+      const cScore = activityScore(cloud);
+      const lScore = activityScore(local);
+      if (cScore !== lScore) preferCloud = cScore > lScore;
+    }
+    const winner = preferCloud ? cloud : local;
+    const other = preferCloud ? local : cloud;
+    const merged = cloneProgress(winner);
+
+    // 合併已讀課程與學習計畫（僅併入 baseTs 之後的新增項目，不復活已被取消勾選的舊項目）
+    merged.lessonsRead = Object.assign({}, merged.lessonsRead || {});
+    const otherLessons = other.lessonsRead || {};
+    Object.keys(otherLessons).forEach((id) => {
+      const t = Number(otherLessons[id] || 0);
+      if (t > base) {
+        merged.lessonsRead[id] = Math.max(Number(merged.lessonsRead[id] || 0), t);
+      }
+    });
+
+    if (other.plan && typeof other.plan === 'object') {
+      merged.plan = Object.assign({}, merged.plan || {});
+      Object.keys(other.plan).forEach((day) => {
+        const t = Number(other.plan[day] || 0);
+        if (t > base || (other.plan[day] && base === 0)) {
+          merged.plan[day] = Math.max(Number(merged.plan[day] || 0), t || 1);
+        }
+      });
+    }
+
+    // 合併塗色最佳成績、每日練習題數與歷史最高連勝（皆為單調取最大值）
+    merged.paint = merged.paint && typeof merged.paint === 'object' ? merged.paint : { best: {} };
+    merged.paint.best = Object.assign({}, merged.paint.best || {});
+    const otherPaintBest = (other.paint && other.paint.best) || {};
+    Object.keys(otherPaintBest).forEach((scId) => {
+      merged.paint.best[scId] = Math.max(Number(merged.paint.best[scId] || 0), Number(otherPaintBest[scId] || 0));
+    });
+
+    merged.daily = Object.assign({}, merged.daily || {});
+    const otherDaily = other.daily || {};
+    Object.keys(otherDaily).forEach((dk) => {
+      merged.daily[dk] = Math.max(Number(merged.daily[dk] || 0), Number(otherDaily[dk] || 0));
+    });
+
+    merged.streak = Object.assign({ cur: 0, best: 0 }, merged.streak || {});
+    if (other.streak && Number(other.streak.best || 0) > Number(merged.streak.best || 0)) {
+      merged.streak.best = Number(other.streak.best || 0);
+    }
+
+    const nextTs = Math.max(localTs, cloudTs, Date.now());
+    merged.updatedAt = nextTs;
+    merged._updatedAt = nextTs;
+    return { action: 'merge_push', progress: merged, ts: nextTs };
+  }
+
+  function persistMergedProgress(nextProg) {
+    if (!nextProg || typeof nextProg !== 'object') return;
+    if (GTO.applyExternalProgress) {
+      GTO.applyExternalProgress(nextProg);
+    } else if (GTO.progress) {
+      Object.assign(GTO.progress, nextProg);
+      try {
+        localStorage.setItem(PROGRESS_STORE_KEY, JSON.stringify(GTO.progress));
+      } catch (_) {}
+      if (GTO.emit) GTO.emit('progress-replaced', GTO.progress);
+    }
+  }
+
+  async function syncWithCloud(opts) {
+    const o = opts || {};
+    if (!sbClient || !state.user) return;
+    if (syncInFlight) return syncInFlight;
+    const now = Date.now();
+    if (!o.force && lastCloudPullMs && (now - lastCloudPullMs) < FOREGROUND_SYNC_COOLDOWN_MS) {
+      return;
+    }
+    if (syncTimer) {
+      clearTimeout(syncTimer);
+      syncTimer = 0;
+    }
+    lastCloudPullMs = now;
+    syncInFlight = pullCloudProfileAndProgress().finally(() => {
+      syncInFlight = null;
+    });
+    return syncInFlight;
+  }
+
   async function pullCloudProfileAndProgress() {
     if (!sbClient || !state.user) return;
+    const uid = state.user.id;
     state.syncing = true;
     emitProUpdate();
     try {
       // 若使用者先在 Lemon Squeezy 付款、之後才登入，自動補領暫存 Pro 權限（舊版 DB 未建此 RPC 時靜默略過）
-      try {
-        await sbClient.rpc('claim_pending_pro');
-      } catch (_) {}
+      if (!isPro()) {
+        try {
+          await sbClient.rpc('claim_pending_pro');
+        } catch (_) {}
+      }
 
       let data = null;
       let error = null;
       const res = await sbClient
         .from('user_profiles')
         .select('plan, pro_expires_at, pro_source, subscription_status, payment_failed_at, progress_json, updated_at')
-        .eq('id', state.user.id)
+        .eq('id', uid)
         .maybeSingle();
       data = res.data;
       error = res.error;
@@ -312,7 +503,7 @@
         const fb = await sbClient
           .from('user_profiles')
           .select('plan, pro_expires_at, pro_source, progress_json, updated_at')
-          .eq('id', state.user.id)
+          .eq('id', uid)
           .maybeSingle();
         data = fb.data;
         error = fb.error;
@@ -328,8 +519,11 @@
           payment_failed_at: data.payment_failed_at || null,
           updated_at: data.updated_at || '',
         };
-        if (data.progress_json && typeof data.progress_json === 'object') {
-          mergeProgressFromCloud(data.progress_json);
+        const outcome = mergeProgressFromCloud(data.progress_json || {}, uid);
+        if (outcome.action === 'push' || outcome.action === 'merge_push') {
+          await pushProgressToCloud();
+        } else if (outcome.ts > 0) {
+          setLastSyncedTs(uid, outcome.ts);
         }
       } else {
         // 首次登入自動建立 profile 並上傳本機進度
@@ -345,48 +539,53 @@
     }
   }
 
-  function mergeProgressFromCloud(cloudProg) {
-    if (!GTO.progress || !cloudProg) return;
-    const localUpdated = Number(GTO.progress._updatedAt || 0);
-    const cloudUpdated = Number(cloudProg._updatedAt || 0);
-    if (cloudUpdated > localUpdated) {
-      Object.assign(GTO.progress, cloudProg);
-      try {
-        localStorage.setItem('poker_gto_academy_v2', JSON.stringify(GTO.progress));
-      } catch (_) {}
-      if (GTO.emit) GTO.emit('progress-replaced');
-    } else if (localUpdated > cloudUpdated) {
-      pushProgressToCloud();
+  function mergeProgressFromCloud(cloudProg, uid) {
+    if (!GTO.progress || !cloudProg || typeof cloudProg !== 'object') {
+      return { action: 'noop', ts: 0 };
     }
+    const baseTs = getLastSyncedTs(uid || (state.user && state.user.id));
+    const res = mergeProgressSnapshots(GTO.progress, cloudProg, baseTs);
+    if (res.action === 'adopt' || res.action === 'merge_push') {
+      persistMergedProgress(res.progress);
+    }
+    return res;
   }
 
   async function pushProgressToCloud() {
     if (!sbClient || !state.user || !GTO.progress) return;
+    const uid = state.user.id;
     try {
-      const snapshot = Object.assign({}, GTO.progress, { _updatedAt: Date.now() });
-      GTO.progress._updatedAt = snapshot._updatedAt;
+      const ts = getProgressTimestamp(GTO.progress);
+      const snapshot = normalizeProgressTs(GTO.progress, ts);
+      GTO.progress.updatedAt = ts;
+      GTO.progress._updatedAt = ts;
+      try {
+        localStorage.setItem(PROGRESS_STORE_KEY, JSON.stringify(GTO.progress));
+      } catch (_) {}
       const nowIso = new Date().toISOString();
       if (state.profile) {
         const { error } = await sbClient
           .from('user_profiles')
           .update({ email: state.user.email || '', progress_json: snapshot, updated_at: nowIso })
-          .eq('id', state.user.id);
+          .eq('id', uid);
         if (error) throw error;
       } else {
         const { error: insErr } = await sbClient.from('user_profiles').insert({
-          id: state.user.id,
+          id: uid,
           email: state.user.email || '',
           plan: 'free',
           progress_json: snapshot,
           updated_at: nowIso,
         });
         if (insErr) {
-          await sbClient
+          const { error: updErr } = await sbClient
             .from('user_profiles')
             .update({ email: state.user.email || '', progress_json: snapshot, updated_at: nowIso })
-            .eq('id', state.user.id);
+            .eq('id', uid);
+          if (updErr) throw updErr;
         }
       }
+      if (ts > 0) setLastSyncedTs(uid, ts);
       state.lastSyncAt = new Date().toLocaleTimeString('zh-TW', { hour: '2-digit', minute: '2-digit' });
       emitProUpdate();
     } catch (err) {
@@ -428,6 +627,11 @@
 
   async function signOut() {
     if (!sbClient) return;
+    if (syncTimer) {
+      clearTimeout(syncTimer);
+      syncTimer = 0;
+    }
+    lastCloudPullMs = 0;
     await sbClient.auth.signOut();
     state.user = null;
     state.profile = null;
@@ -443,7 +647,7 @@
       const { data, error } = await sbClient.rpc('redeem_pro_code', { p_code: code });
       if (error) return { ok: false, error: error.message };
       if (!data || !data.ok) return { ok: false, error: (data && data.message) || '序號無效或已被使用' };
-      await pullCloudProfileAndProgress();
+      await syncWithCloud({ force: true });
       return { ok: true, message: data.message || '🎉 Pro 權限已開通！全站課程、範圍表與 AI 實戰桌已全面解鎖。' };
     } catch (err) {
       return { ok: false, error: (err && err.message) || '驗證過程發生錯誤' };
@@ -671,8 +875,10 @@
 
     const syncBtn = root.querySelector('#proSyncNowBtn');
     if (syncBtn) syncBtn.addEventListener('click', async () => {
-      await pushProgressToCloud();
-      renderProPage(root);
+      syncBtn.disabled = true;
+      syncBtn.textContent = '同步中…';
+      await syncWithCloud({ force: true });
+      if (root && root.querySelector('.pro-page')) renderProPage(root);
     });
 
     const outBtn = root.querySelector('#proSignOutBtn');
@@ -700,7 +906,26 @@
     });
   }
 
-  if (GTO.on) GTO.on('progress', scheduleCloudPush);
+  if (GTO.on) {
+    GTO.on('progress', scheduleCloudPush);
+    GTO.on('visibility', (hidden) => {
+      if (!sbClient || !state.user) return;
+      if (hidden) {
+        if (syncTimer) {
+          clearTimeout(syncTimer);
+          syncTimer = 0;
+          pushProgressToCloud();
+        }
+      } else {
+        syncWithCloud({ force: false });
+      }
+    });
+  }
+  if (typeof window !== 'undefined' && window.addEventListener) {
+    window.addEventListener('online', () => {
+      if (sbClient && state.user) syncWithCloud({ force: false });
+    });
+  }
   if (typeof document !== 'undefined') {
     document.addEventListener('DOMContentLoaded', () => { initSupabase(); });
   }
@@ -719,7 +944,9 @@
     closeUpgradeModal,
     lockCardHtml,
     renderProPage,
+    syncWithCloud,
     pushProgressToCloud,
+    mergeProgressSnapshots,
     redeemCode,
   };
 })();

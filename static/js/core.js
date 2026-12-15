@@ -330,6 +330,14 @@
     return !!(serverAvailable && !window.GTO_STATIC_ONLY && !isPublicStaticHost);
   }
 
+  function applyExternalProgress(data) {
+    if (!data || typeof data !== 'object') return progress;
+    progress = mergeDefaults(data);
+    try { localStorage.setItem(STORE_KEY, JSON.stringify(progress)); } catch (e) { /* quota */ }
+    emit('progress-replaced', progress);
+    return progress;
+  }
+
   function saveProgress(immediate) {
     progress.updatedAt = Date.now();
     try { localStorage.setItem(STORE_KEY, JSON.stringify(progress)); } catch (e) { /* quota */ }
@@ -413,6 +421,7 @@
     const settings = progress.settings;
     progress = defaultProgress();
     progress.settings = settings;
+    progress._resetAt = Date.now();
     saveProgress(true);
     emit('progress-replaced', progress);
   }
@@ -456,7 +465,8 @@
     randInt, pick, shuffle, weightedPick, esc, fmtNum, todayKey, stripTags,
     on, emit, toast,
     getGameMode, setGameMode, modeSwitchHtml,
-    saveProgress, syncFromServer, isLocalServer, recordAnswer, bump, studyDays, resetProgress,
+    saveProgress, applyExternalProgress, syncFromServer, isLocalServer, recordAnswer, bump, studyDays, resetProgress,
+    PROGRESS_STORE_KEY: STORE_KEY,
   });
   // Object.assign 只會複製 getter 當下的值；用 defineProperty 讓 GTO.progress 永遠指向最新進度
   //（syncFromServer / resetProgress 會換掉整個 progress 物件）
