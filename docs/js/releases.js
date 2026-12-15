@@ -5,8 +5,21 @@
   'use strict';
   const GTO = (window.GTO = window.GTO || {});
   GTO.RELEASES_DATA = {
-  "current_version": "1.2.0",
+  "current_version": "1.3.0",
   "releases": [
+    {
+      "version": "1.3.0",
+      "date": "2026-12-15",
+      "bump": "minor",
+      "title": "GTO 撲克學院 Pro 正式上線・Google／Email 跨裝置雲端同步・主網域整合啟用",
+      "highlights": [
+        "正式推出「GTO 撲克學院 Pro」進階方案與 Portaly 創始早鳥 1 年通行證（序號兌換即時開通）；新手村、基礎課、5 組 RFI 範圍表、260+ 術語百科、計算機與每日試打額度永久免費保留，Pro 全面解鎖 54 堂課、74 組現金桌＋MTT 範圍表、無限 AI 實戰桌與雙軌教練覆盤室",
+        "支援 Google 一鍵登入與免密碼 Email 登入，手機與電腦可同時登入使用 Pro 權限，並提供跨裝置雲端進度雙向比對合併與切回前景自動同步",
+        "正式啟用主網域 happycampushub.com/poker/ 同源整合（與開心學園互通導覽與成就），並新增 320 頁課程、術語與 FAQ 靜態預渲染頁面",
+        "優化桌面頂部導覽列、課程章節定位與退費／隱私權說明頁面，強化登入與兌換後的即時解鎖體驗"
+      ],
+      "files_count": 0
+    },
     {
       "version": "1.2.0",
       "date": "2026-12-05",
