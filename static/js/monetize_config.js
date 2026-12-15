@@ -32,14 +32,14 @@
     pro: {
       // false = 鋪路期（全站先開放使用，#/pro 頁面可預覽方案；網址加 ?pro_gate=1 可隨時預覽鎖定畫面）
       // true  = 正式啟用 Freemium 鎖定（新手村/基礎課/5組RFI/術語/FAQ/計算機/每日限量練習永遠免費）
-      gateEnabled: false,
+      gateEnabled: true,
       freeStages: ['beginner', 'basics'],
       freeScenarioIds: ['rfi_utg', 'rfi_hj', 'rfi_co', 'rfi_btn', 'rfi_sb'],
       dailyFreeQuizLimit: 15,
       dailyFreeArenaHands: 10,
       earlyBirdCoupon: 'EARLYBIRD',
       // 台灣金流（Portaly 創始早鳥 1 年通行證 / 兌換序號模式）
-      portalyProUrl: 'https://portaly.cc/pokergtolab',
+      portalyProUrl: 'https://portaly.cc/pokergtolab/product/ym2CjKatJWNufS8B5X3z',
       // 全球信用卡訂閱（Lemon Squeezy Checkout URL；系統會自動附帶 user_id 與 email 供 Webhook 自動開通）
       lemonMonthlyUrl: '',
       lemonYearlyUrl: '',
@@ -95,7 +95,7 @@
       operatorLabel: 'GTO 撲克學院（Poker GTO Lab）獨立開發團隊',
       businessName: '',
       taxId: '',
-      lastUpdated: '2026-12-11',
+      lastUpdated: '2026-12-15',
     },
 
     // ── 3. Portaly 數位商品與贊助（台灣支援信用卡 / LINE Pay / 超商）──
