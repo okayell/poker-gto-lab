@@ -335,7 +335,7 @@
           '<div class="mon-sec-head">' +
             '<div>' +
               '<h2>📦 精選數位手冊、覆盤服務與贊助（Portaly）</h2>' +
-              '<p class="mon-sec-sub">支援台灣信用卡、LINE Pay 與超商付款，購買後自動發送下載連結。</p>' +
+              '<p class="mon-sec-sub">支援台灣信用卡與簽帳金融卡（Visa / Mastercard / JCB，代開電子發票），購買後自動發送下載連結。</p>' +
             '</div>' +
           '</div>' +
           '<div class="mon-grid">' +

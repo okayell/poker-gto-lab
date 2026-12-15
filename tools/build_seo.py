@@ -213,6 +213,11 @@ def render_shell(
   <meta property="og:title" content="{html.escape(title)}">
   <meta property="og:description" content="{html.escape(description)}">
   <meta property="og:url" content="{html.escape(canonical_url)}">
+  <meta property="og:image" content="{html.escape(DEFAULT_BASE_URL)}/og-cover.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:image" content="{html.escape(DEFAULT_BASE_URL)}/og-cover.jpg">
   <style>{SEO_CSS}</style>{ld_tag}
 </head>
 <body>

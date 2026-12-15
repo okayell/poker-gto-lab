@@ -53,7 +53,7 @@
           title: 'Pro 創始早鳥 1 年通行證（Portaly 台灣金流）',
           price: 'NT$ 990',
           period: '/ 365 天（平均 NT$ 82.5/月・不自動續扣）',
-          desc: '支援台灣信用卡、LINE Pay 與超商付款（代開發票）。一次付費、不綁卡、到期絕不自動扣款；付款後收到專屬兌換碼，於本站輸入立即解鎖 365 天全站 Pro 功能！',
+          desc: '支援台灣信用卡與簽帳金融卡（Visa / Mastercard / JCB，平台代開電子發票）。一次付費、不綁卡、到期絕不自動扣款；付款後收到專屬兌換碼，於本站輸入立即解鎖 365 天全站 Pro 功能！（無信用卡者可私訊 IG @pokergtolab 轉帳開通）',
           cta: '透過 Portaly 搶早鳥 1 年通行證 →',
         },
         {
@@ -98,7 +98,7 @@
       lastUpdated: '2026-12-15',
     },
 
-    // ── 3. Portaly 數位商品與贊助（台灣支援信用卡 / LINE Pay / 超商）──
+    // ── 3. Portaly 數位商品與贊助（台灣支援信用卡與簽帳金融卡 Visa / Mastercard / JCB）──
     products: [
       {
         id: 'pack_postflop_cards',

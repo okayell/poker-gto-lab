@@ -783,7 +783,10 @@
             '</div>' +
           '</div>';
 
-    const planCards = (cfg.plans || []).map((pl) => {
+    const allPlans = cfg.plans || [];
+    const readyPlans = allPlans.filter((pl) => Boolean(buildCheckoutUrl(pl.provider)));
+    const visiblePlans = readyPlans.length ? readyPlans : allPlans;
+    const planCards = visiblePlans.map((pl) => {
       const url = buildCheckoutUrl(pl.provider);
       const isReady = Boolean(url);
       return (
@@ -833,7 +836,7 @@
         '</section>' +
 
         '<section class="mon-section">' +
-          '<div class="mon-sec-head"><div><h2>💳 選擇適合你的升級方式</h2><p class="mon-sec-sub">台灣用戶推薦 Portaly（支援 LINE Pay／超商／信用卡）；海外與訂閱用戶支援 Lemon Squeezy 全球信用卡。</p></div></div>' +
+          '<div class="mon-sec-head"><div><h2>💳 選擇適合你的升級方式</h2><p class="mon-sec-sub">台灣用戶推薦 Portaly（支援信用卡與簽帳金融卡 Visa / Mastercard / JCB，代開電子發票）；無信用卡者可私訊 IG @pokergtolab 轉帳開通。</p></div></div>' +
           '<div class="mon-grid">' + planCards + '</div>' +
         '</section>' +
 

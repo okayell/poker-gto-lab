@@ -181,7 +181,7 @@
         '<article class="legal-card">' +
           '<span class="legal-kicker">04 · 金流安全隔離與雲端帳號同步</span>' +
           '<h2>第三方數位商品金流與 Supabase 雲端同步</h2>' +
-          '<p>本站販售之延伸數位教材、Pro 進階方案與自願贊助，均導向第三方合法金流／電商平台（<strong>Portaly 傳送門</strong> 或 <strong>Lemon Squeezy</strong>）進行加密結帳與發票／稅務處理。付款過程中輸入之信用卡、LINE Pay 或超商繳費資訊皆由該金流平台直接處理，<strong>本站不會經手、側錄或儲存您的任何付款資訊</strong>。</p>' +
+          '<p>本站販售之延伸數位教材、Pro 進階方案與自願贊助，均導向第三方合法金流／電商平台（<strong>Portaly 傳送門</strong> 或 <strong>Lemon Squeezy</strong>）進行加密結帳與發票／稅務處理。付款過程中輸入之信用卡、簽帳金融卡或第三方金流資訊皆由該金流平台直接處理，<strong>本站不會經手、側錄或儲存您的任何付款資訊</strong>。</p>' +
           '<p>若您主動選擇登入雲端帳號（透過 <strong>Supabase Auth</strong> 進行 Google 或 Email 驗證），本站僅儲存您的電子郵件、Pro 方案狀態與學習進度／錯題本資料以供跨裝置同步；您隨時可聯繫客服申請刪除帳號與雲端進度。</p>' +
           '<p>透過本站連結前往外部網站（如 Portaly、Lemon Squeezy、GTO Wizard、Hand2Note、PokerTracker 4 或各參考文獻來源）後，將適用各該第三方網站之隱私權政策。</p>' +
         '</article>' +
