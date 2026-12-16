@@ -39,6 +39,10 @@
       try {
         localStorage.setItem(HANDS_KEY, JSON.stringify(list));
       } catch (_) {}
+    } else if (refreshStoredDemoHands(list)) {
+      try {
+        localStorage.setItem(HANDS_KEY, JSON.stringify(list));
+      } catch (_) {}
     }
     list.forEach((h) => ensureHandAnalysis(h));
     return list;
@@ -78,19 +82,44 @@
     });
   }
 
+  /**
+   * 舊訪客的 localStorage 可能存著舊版示範手牌（牌面或莊家位有誤），
+   * 以最新示範資料覆蓋牌局內容，僅保留使用者自己的收藏狀態。回傳是否有更新。
+   */
+  function refreshStoredDemoHands(list) {
+    let changed = false;
+    let fresh = null;
+    list.forEach((h, i) => {
+      if (!h || typeof h.handId !== 'string' || h.handId.indexOf('demo-hand-') !== 0) return;
+      if (!fresh) fresh = generateDemoHands();
+      const src = fresh.find((d) => d.handId === h.handId);
+      if (!src) return;
+      const same =
+        h.dealerSeat === src.dealerSeat &&
+        JSON.stringify(h.holeCards) === JSON.stringify(src.holeCards) &&
+        JSON.stringify(h.board) === JSON.stringify(src.board);
+      if (same) return;
+      src.starred = h.starred;
+      src.timestamp = h.timestamp || src.timestamp;
+      list[i] = src;
+      changed = true;
+    });
+    return changed;
+  }
+
   function generateDemoHands() {
     return [
       {
         handId: 'demo-hand-01',
         handNumber: 1,
         timestamp: Date.now() - 360000,
-        dealerSeat: 3,
+        dealerSeat: 0,
         hasMistake: true,
         starred: true,
         startingStacks: [100.0, 52.0, 78.0, 110.0, 95.0, 100.0],
         seatNames: ['你 (Hero)', '阿哲', '信義區散步', 'Kevin_TW', '夜貓阿翔', 'Mia_88'],
         seatPersonas: ['human', 'station', 'maniac', 'nit', 'shark', 'gto'],
-        holeCards: [['Ah', '9d'], ['7c', '7d'], ['Kh', '4c'], ['As', 'Qd'], ['Jc', 'Ts'], ['8h', '8d']],
+        holeCards: [['Ah', '9d'], ['7c', '7h'], ['Kh', '4c'], ['As', 'Qd'], ['Jc', 'Ts'], ['8h', '8d']],
         positions: { 0: 'BTN', 1: 'SB', 2: 'BB', 3: 'UTG', 4: 'HJ', 5: 'CO' },
         board: ['Ks', '7d', '2c', '4d', '9s'],
         actions: [

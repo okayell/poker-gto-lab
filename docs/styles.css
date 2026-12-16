@@ -4323,17 +4323,23 @@ select.inp { max-width: 100%; min-width: 0; text-overflow: ellipsis; }
 
 @media (max-width: 680px) {
   .arena-wrap { gap: 8px; padding-bottom: 14px; }
-  /* 手機版頂部控制列收合成單排，第一屏直接看全桌＋下注按鈕 */
+  /* 手機版頂部控制列收合（設定面板預設收起），第一屏直接看全桌＋下注按鈕 */
   .arena-topbar,
   .arena-top-bar { padding: 7px 10px; gap: 0; }
-  .at-main-row { flex-wrap: nowrap; gap: 6px; }
+  /* 兩排：第一排「桌名＋現金桌／MTT 切換」，第二排 4 顆等寬操作鈕（單排在 ≤412px 會擠壓斷字並裁掉最右側按鈕） */
+  .at-main-row { flex-wrap: wrap; gap: 6px; }
   .at-brand { font-size: 13px; }
   .at-mob-preset { display: none; }
   .at-settings-toggle { display: inline-flex; }
   .at-btn-lbl { display: none; }
   .at-btn-short { display: inline; }
-  .at-right { flex-wrap: nowrap; gap: 4px; }
-  .at-right .btn-xs { padding: 4px 7px; font-size: 11.5px; white-space: nowrap; }
+  .at-main-row .mode-switch-seg { width: auto; max-width: none; flex: 0 0 auto; margin-left: auto; }
+  .at-main-row .mode-switch-seg .ms-btn { flex: 0 0 auto; white-space: nowrap; padding: 4px 9px; line-height: 1.2; }
+  .at-right { flex: 1 1 100%; flex-wrap: nowrap; gap: 4px; }
+  .at-right .btn-xs { flex: 1 1 0; min-width: 0; justify-content: center; text-align: center; padding: 4px 7px; font-size: 11.5px; white-space: nowrap; }
+
+  /* 覆盤室決策評級：手機版改上下排列，避免評級標籤被「重打一次」按鈕擠成直排 */
+  .dd-head { flex-direction: column; align-items: flex-start; }
   .at-settings-panel { display: none; margin-top: 8px; }
   .arena-topbar.settings-open .at-settings-panel { display: flex; }
   .at-left { width: 100%; }
@@ -4399,7 +4405,7 @@ select.inp { max-width: 100%; min-width: 0; text-overflow: ellipsis; }
   .seat-4 .arena-dealer-btn { bottom: -6px; left: -6px; right: auto; top: auto; }
   .seat-5 .arena-dealer-btn { top: -8px; left: -6px; right: auto; bottom: auto; }
 
-  /* 手機操作列更緊湊順手，快捷尺度單排橫滑 */
+  /* 手機操作列更緊湊順手：快捷尺度維持單排且整排可見（翻後 7 顆只留數值），極窄螢幕才退回橫滑 */
   .arena-action-bar { padding: 10px 10px; border-radius: 14px; }
   .aab-controls { gap: 8px; }
   .aab-quick-sizes {
@@ -4410,9 +4416,11 @@ select.inp { max-width: 100%; min-width: 0; text-overflow: ellipsis; }
     justify-content: flex-start;
     scrollbar-width: none;
     padding-bottom: 2px;
+    gap: 4px;
   }
   .aab-quick-sizes::-webkit-scrollbar { display: none; }
-  .aab-quick-sizes button { flex-shrink: 0; white-space: nowrap; padding: 5px 9px; font-size: 11.5px; }
+  .aab-quick-sizes button { flex: 1 0 auto; white-space: nowrap; padding: 5px 6px; font-size: 11.5px; text-align: center; }
+  .aab-quick-sizes.is-dense .qs-sfx { display: none; }
   .aab-slider-row { gap: 8px; }
   .aab-inp { width: 64px; font-size: 13px; padding: 4px 6px; }
   .aab-buttons { gap: 7px; }
@@ -4475,6 +4483,14 @@ select.inp { max-width: 100%; min-width: 0; text-overflow: ellipsis; }
   .asb-pos { font-size: 8.5px; padding: 1px 3.5px; }
   .arena-hud-pill { font-size: 8px; gap: 2.5px; padding: 1px 4px; }
   .arena-action-bubble { font-size: 8.5px; padding: 1px 5px; max-width: 90px; }
+  .aab-quick-sizes { gap: 3px; }
+  .aab-quick-sizes button { padding: 5px 4px; }
+}
+
+/* 極窄螢幕（≤340px）：快捷尺度一律只留數值，確保整排（含 All-in）不被裁切 */
+@media (max-width: 340px) {
+  .aab-quick-sizes .qs-sfx { display: none; }
+  .aab-quick-sizes button { padding: 5px 3px; font-size: 11px; }
 }
 
 

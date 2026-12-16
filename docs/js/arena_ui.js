@@ -1368,9 +1368,15 @@
         }
         quicks.push({ label: 'All-in', val: maxTo });
 
+        // 標籤拆成「數值＋說明」：手機版按鈕較多時只留數值，讓整排（含 All-in）一次看完不被裁切
+        quickSizesEl.classList.toggle('is-dense', quicks.length > 5);
         quickSizesEl.innerHTML = quicks.map((q) => {
           const clamped = Math.max(minTo, Math.min(maxTo, q.val));
-          return '<button type="button" class="btn-xs quick-size-btn" data-val="' + clamped + '">' + q.label + '</button>';
+          const sp = q.label.indexOf(' ');
+          const labelHtml = sp > 0
+            ? q.label.slice(0, sp) + '<span class="qs-sfx"> ' + q.label.slice(sp + 1) + '</span>'
+            : q.label;
+          return '<button type="button" class="btn-xs quick-size-btn" data-val="' + clamped + '" title="' + q.label + '">' + labelHtml + '</button>';
         }).join('');
       }
     }
